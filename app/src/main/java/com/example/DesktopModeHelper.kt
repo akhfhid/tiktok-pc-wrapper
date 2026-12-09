@@ -19,7 +19,30 @@ object DesktopModeHelper {
     const val DESKTOP_USER_AGENT: String =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
-    const val EXPLORE_URL: String = "https://www.tiktok.com/explore"
+    const val EXPLORE_URL: String = "https://www.tiktok.com/foryou"
+
+    /**
+     * Parameter penanda sesi desktop/web.
+     *
+     * - `is_from_webapp=1`  : request berasal dari web app, bukan aplikasi native.
+     * - `sender_device=pc`  : memberi tahu TikTok bahwa pengirimnya PC/desktop.
+     *
+     * Kombinasi ini memperkuat sinyal User-Agent desktop sehingga TikTok
+     * menyajikan varian halaman web-desktop (bundle explore/foryou/immersive-player)
+     * alih-alih varian mobile (pages.foryou).
+     */
+    const val DESKTOP_QUERY: String = "is_from_webapp=1&sender_device=pc"
+
+    /**
+     * Menambahkan [DESKTOP_QUERY] ke sebuah URL TikTok bila belum ada.
+     * URL non-TikTok dikembalikan apa adanya.
+     */
+    fun withDesktopQuery(url: String): String {
+        if (!url.contains("tiktok.com")) return url
+        if (url.contains("is_from_webapp=") && url.contains("sender_device=")) return url
+        val separator = if (url.contains("?")) "&" else "?"
+        return "$url$separator$DESKTOP_QUERY"
+    }
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -46,9 +69,12 @@ object DesktopModeHelper {
             builtInZoomControls = true
             displayZoomControls = false
 
-            // Viewport desktop penuh
-            useWideViewPort = true
-            loadWithOverviewMode = true
+            // KUNCI UTAMA: layout mengikuti lebar layar HP (bukan 980px desktop).
+            // Dengan UA desktop + viewport sempit, TikTok merender layout responsif
+            // ala mobile persis seperti Chrome DevTools 412px, tapi feed tetap FYP PC.
+            useWideViewPort = false
+            loadWithOverviewMode = false
+            textZoom = 100
 
             // Tangani window.open() di WebView yang sama melalui WebChromeClient.onCreateWindow
             setSupportMultipleWindows(true)

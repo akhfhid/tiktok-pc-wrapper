@@ -54,7 +54,10 @@ class TikTokWebViewClient(
             // Jika intent:// memiliki browser_fallback_url yang bukan /download, muat fallback-nya
             val fallbackUrl = extractIntentFallbackUrl(urlString)
             if (fallbackUrl != null && !fallbackUrl.contains("/download", ignoreCase = true)) {
-                view?.loadUrl(fallbackUrl, DesktopModeHelper.buildDesktopHeaders())
+                view?.loadUrl(
+                    DesktopModeHelper.withDesktopQuery(fallbackUrl),
+                    DesktopModeHelper.buildDesktopHeaders()
+                )
             } else {
                 onNativeAppBlocked(urlString)
             }
@@ -121,7 +124,10 @@ class TikTokWebViewClient(
         if (wasOnLoginFlow && isTikTokHost(host) && !path.startsWith("/login")) {
             if (path.startsWith("/foryou") || path == "/" || path.isEmpty()) {
                 wasOnLoginFlow = false
-                view.loadUrl(DesktopModeHelper.EXPLORE_URL, DesktopModeHelper.buildDesktopHeaders())
+                view.loadUrl(
+                    DesktopModeHelper.withDesktopQuery(DesktopModeHelper.EXPLORE_URL),
+                    DesktopModeHelper.buildDesktopHeaders()
+                )
                 return
             } else if (path.startsWith("/explore")) {
                 wasOnLoginFlow = false

@@ -191,7 +191,6 @@ class MainActivity : ComponentActivity() {
                     pendingExternalUrl = pendingExternalUrl,
                     showNativeBlockedDialog = showNativeBlockedDialog,
                     onToggleRestyle = { toggleRestyleMode() },
-                    onReloadFyp = { loadExploreFyp() },
                     onRetry = { retryCurrentOrExplore() },
                     onConfirmExternalUrl = { url ->
                         pendingExternalUrl = null
@@ -357,7 +356,12 @@ class MainActivity : ComponentActivity() {
             return
         }
         isOfflineError = false
-        webView.loadUrl(url, DesktopModeHelper.buildDesktopHeaders())
+        // Sisipkan penanda sesi desktop (is_from_webapp=1&sender_device=pc)
+        // agar TikTok menyajikan varian web-desktop.
+        webView.loadUrl(
+            DesktopModeHelper.withDesktopQuery(url),
+            DesktopModeHelper.buildDesktopHeaders()
+        )
     }
 
     private fun extractTikTokIntentUrl(intent: Intent?): String? {
@@ -500,7 +504,6 @@ private fun TikTokOverlayUi(
     pendingExternalUrl: String?,
     showNativeBlockedDialog: Boolean,
     onToggleRestyle: () -> Unit,
-    onReloadFyp: () -> Unit,
     onRetry: () -> Unit,
     onConfirmExternalUrl: (String) -> Unit,
     onDismissExternalUrl: () -> Unit,
@@ -527,20 +530,6 @@ private fun TikTokOverlayUi(
             exit = fadeOut()
         ) {
             OfflineErrorOverlay(onRetry = onRetry)
-        }
-
-        // Floating controls (tidak tampil saat splash atau fullscreen video HTML5)
-        AnimatedVisibility(
-            visible = !showSplash && !isFullscreenVideo,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomEnd)
-        ) {
-            FloatingControlDock(
-                isRestyleEnabled = isRestyleEnabled,
-                onToggleRestyle = onToggleRestyle,
-                onReloadFyp = onReloadFyp
-            )
         }
 
         // Splash screen sederhana dengan logo teks "TikTok PC View"
@@ -618,83 +607,6 @@ private fun TikTokOverlayUi(
                         )
                     }
                 }
-            )
-        }
-    }
-}
-
-@Composable
-private fun FloatingControlDock(
-    isRestyleEnabled: Boolean,
-    onToggleRestyle: () -> Unit,
-    onReloadFyp: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(end = 14.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Tombol 1: Toggle Restyle Mobile ON/OFF
-        Surface(
-            onClick = onToggleRestyle,
-            shape = CircleShape,
-            color = TikTokSurface.copy(alpha = 0.88f),
-            tonalElevation = 6.dp,
-            modifier = Modifier
-                .minimumInteractiveComponentSize()
-                .border(
-                    width = 1.dp,
-                    color = if (isRestyleEnabled) TikTokCyan.copy(alpha = 0.55f) else TikTokMagenta.copy(alpha = 0.6f),
-                    shape = CircleShape
-                )
-                .testTag("restyle_toggle_button")
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = if (isRestyleEnabled) Icons.Filled.PhoneAndroid else Icons.Filled.DesktopWindows,
-                    contentDescription = stringResource(R.string.cd_restyle_toggle),
-                    tint = if (isRestyleEnabled) TikTokCyan else TikTokMagenta,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = if (isRestyleEnabled) {
-                        stringResource(R.string.action_restyle_on)
-                    } else {
-                        stringResource(R.string.action_restyle_off)
-                    },
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-
-        // Tombol 2: Reload FYP -> kembali ke /explore
-        FilledTonalIconButton(
-            onClick = onReloadFyp,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = TikTokSurface.copy(alpha = 0.88f),
-                contentColor = TikTokCyan
-            ),
-            modifier = Modifier
-                .size(48.dp)
-                .border(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.16f),
-                    shape = CircleShape
-                )
-                .testTag("reload_fyp_button")
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = stringResource(R.string.cd_reload_fyp),
-                modifier = Modifier.size(20.dp)
             )
         }
     }
