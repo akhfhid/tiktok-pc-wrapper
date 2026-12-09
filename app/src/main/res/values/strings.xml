@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">TikTok PC View</string>
+    <string name="splash_subtitle">Desktop FYP • Mobile Shell</string>
+    <string name="action_reload_fyp">Reload FYP</string>
+    <string name="action_restyle_on">Mobile View: ON</string>
+    <string name="action_restyle_off">Desktop View</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="error_offline_title">Koneksi Terputus</string>
+    <string name="error_offline_desc">Tidak dapat memuat TikTok PC. Periksa koneksi internet Anda lalu coba muat ulang.</string>
+    <string name="toast_back_to_exit">Tekan back lagi untuk keluar</string>
+    <string name="dialog_external_title">Buka Tautan Eksternal?</string>
+    <string name="dialog_external_message">Tautan ini mengarah ke luar TikTok:\n%1$s</string>
+    <string name="dialog_open_browser">Buka di Browser</string>
+    <string name="dialog_stay_in_app">Tetap di Aplikasi</string>
+    <string name="dialog_native_blocked_title">Tetap di TikTok PC View</string>
+    <string name="dialog_native_blocked_message">Permintaan untuk membuka aplikasi TikTok native atau halaman unduhan aplikasi telah diblokir agar Anda tetap berada di mode desktop.</string>
+    <string name="download_started">Mengunduh video ke Movies/TikTokPC…</string>
+    <string name="download_failed_copied">URL video langsung tidak ditemukan. Tautan video disalin ke clipboard.</string>
+    <string name="link_copied">Tautan video disalin ke clipboard</string>
+    <string name="cd_restyle_toggle">Toggle tampilan mobile restyle</string>
+    <string name="cd_reload_fyp">Muat ulang halaman Explore FYP</string>
+    <string name="cd_download_video">Unduh video</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "TikTok PC View",
+  "description": "Fullscreen desktop-mode TikTok WebView wrapper with mobile-style CSS/JS restyling, video download, and persistent login.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

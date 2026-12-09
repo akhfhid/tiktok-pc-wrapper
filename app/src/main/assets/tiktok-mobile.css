@@ -1,0 +1,348 @@
+/* ============================================================================
+ * TikTok PC View — Mobile Restyle CSS (Desktop Web -> Mobile Vertical Shell)
+ * ============================================================================
+ * Target: https://www.tiktok.com (Desktop layout 2024–2025)
+ *
+ * CARA KERJA:
+ * - Semua aturan dibungkus di bawah `html.tiktok-pc-mobile-mode` sehingga
+ *   tombol floating toggle dapat mematikan/menyalakan restyle secara instan
+ *   tanpa reload halaman.
+ * - Variabel `--safe-top` dan `--safe-bottom` diisi dari Android WindowInsets
+ *   melalui JS agar aman terhadap notch/status bar & gesture navigation bar.
+ *
+ * PANDUAN UPDATE SELEKTOR (jika TikTok memperbarui HTML/CSS obfuscated):
+ * - TikTok web sering memakai class acak dengan prefix stabil seperti:
+ *   `[class*="DivHeaderContainer"]`, `[class*="DivSideNavContainer"]`, dst.,
+ *   serta atribut `data-e2e="..."`.
+ * - Setiap kelompok di bawah memiliki beberapa fallback selektor agar tetap
+ *   tahan terhadap perubahan minor DOM TikTok.
+ * ============================================================================ */
+
+:root {
+    --safe-top: 28px;
+    --safe-bottom: 24px;
+}
+
+/* ----------------------------------------------------------------------------
+ * 1. RESET GLOBAL & VIEWPORT
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode,
+html.tiktok-pc-mobile-mode body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    background-color: #000000 !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. SEMBUNYIKAN HEADER STICKY DESKTOP
+ * Fallback: #header, header, data-e2e header, & class DivHeaderContainer
+ * Catatan: Jangan sembunyikan modal login/captcha!
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode #header,
+html.tiktok-pc-mobile-mode header[role="banner"],
+html.tiktok-pc-mobile-mode [data-e2e="tiktok-logo"] ~ *,
+html.tiktok-pc-mobile-mode [class*="DivHeaderContainer"],
+html.tiktok-pc-mobile-mode [class*="HeaderContainer"],
+html.tiktok-pc-mobile-mode [class*="HeaderWrapper"] {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. SEMBUNYIKAN SIDEBAR NAVIGASI KIRI DESKTOP
+ * Fallback: aside, nav kiri, DivSideNavContainer, DivLeftSidebar, dll.
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode [class*="DivSideNavContainer"],
+html.tiktok-pc-mobile-mode [class*="SideNavContainer"],
+html.tiktok-pc-mobile-mode [class*="DivLeftSidebar"],
+html.tiktok-pc-mobile-mode [class*="SideNavPlaceholder"],
+html.tiktok-pc-mobile-mode [data-e2e="nav-foryou"] ~ *,
+html.tiktok-pc-mobile-mode aside[class*="SideNav"],
+html.tiktok-pc-mobile-mode div[class*="DivFixedContentContainer"] {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    pointer-events: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. CONTAINER UTAMA: HAPUS MAX-WIDTH & OFFSET DESKTOP
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode #app,
+html.tiktok-pc-mobile-mode #main-content-homepage_hot,
+html.tiktok-pc-mobile-mode #main-content-explore,
+html.tiktok-pc-mobile-mode #main-content-video_detail,
+html.tiktok-pc-mobile-mode [class*="DivBodyContainer"],
+html.tiktok-pc-mobile-mode [class*="DivMainContainer"],
+html.tiktok-pc-mobile-mode [class*="DivFeedContainer"],
+html.tiktok-pc-mobile-mode [class*="DivColumnListContainer"],
+html.tiktok-pc-mobile-mode [class*="DivExploreContainer"],
+html.tiktok-pc-mobile-mode [class*="DivPageContainer"] {
+    margin: 0 !important;
+    margin-left: 0 !important;
+    margin-top: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 100vw !important;
+    left: 0 !important;
+    background-color: #000000 !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. FEED VERTICAL (FOR YOU / FOLLOWING / VIDEO FEED)
+ * Buat setiap item video full-width, tinggi 100vh, scroll-snap vertikal
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode [data-e2e="recommend-list-item-container"],
+html.tiktok-pc-mobile-mode [class*="DivItemContainer"],
+html.tiktok-pc-mobile-mode [class*="DivFeedItem"],
+html.tiktok-pc-mobile-mode article[data-e2e="feed-item"] {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    background-color: #000000 !important;
+    scroll-snap-align: start !important;
+    border: none !important;
+}
+
+/* Wrapper media/player di dalam feed item atau detail video */
+html.tiktok-pc-mobile-mode [class*="DivVideoCardContainer"],
+html.tiktok-pc-mobile-mode [class*="DivFeedVideoWrapper"],
+html.tiktok-pc-mobile-mode [class*="DivMediaCardWrapper"],
+html.tiktok-pc-mobile-mode [class*="DivBasicPlayerWrapper"],
+html.tiktok-pc-mobile-mode [class*="DivPlayerContainer"],
+html.tiktok-pc-mobile-mode [class*="DivVideoWrapper"],
+html.tiktok-pc-mobile-mode [data-e2e="feed-video"] {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    position: relative !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: #000000 !important;
+}
+
+/* Elemen <video> penuh di tengah dengan object-fit: cover */
+html.tiktok-pc-mobile-mode [data-e2e="feed-video"] video,
+html.tiktok-pc-mobile-mode [class*="DivPlayerContainer"] video,
+html.tiktok-pc-mobile-mode [class*="DivVideoContainer"] video,
+html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"] video,
+html.tiktok-pc-mobile-mode video.tiktok-web-player,
+html.tiktok-pc-mobile-mode xg-video-container video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 6. HALAMAN EXPLORE (/explore): GRID MOBILE RESPONSIF + SAFE PADDING
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode [class*="DivCategoryListWrapper"],
+html.tiktok-pc-mobile-mode [data-e2e="explore-category-list"] {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 50 !important;
+    padding-top: calc(var(--safe-top) + 8px) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-bottom: 8px !important;
+    background: rgba(15, 15, 20, 0.92) !important;
+    backdrop-filter: blur(12px) !important;
+    width: 100vw !important;
+    overflow-x: auto !important;
+}
+
+html.tiktok-pc-mobile-mode [data-e2e="explore-item-list"],
+html.tiktok-pc-mobile-mode [class*="DivExploreCardList"],
+html.tiktok-pc-mobile-mode [class*="DivThreeColumnContainer"],
+html.tiktok-pc-mobile-mode [class*="DivVideoFeedV2"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    padding: 8px 8px calc(var(--safe-bottom) + 88px) 8px !important;
+    box-sizing: border-box !important;
+}
+
+html.tiktok-pc-mobile-mode [data-e2e="explore-item"],
+html.tiktok-pc-mobile-mode [class*="DivExploreItem"],
+html.tiktok-pc-mobile-mode [class*="DivItemContainerV2"] {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 7. MODE DETAIL VIDEO / BROWSER MODE 2-KOLOM (/@user/video/<id>)
+ * Sembunyikan kolom komentar & related samping, sisakan kolom video fullscreen
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"],
+html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #000000 !important;
+    z-index: 1000 !important;
+}
+
+html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"] > [class*="DivVideoContainer"],
+html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] [class*="DivVideoContainer"],
+html.tiktok-pc-mobile-mode [class*="DivLeftVideo"] {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    flex: 1 1 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Sembunyikan panel kanan komentar / info / related video 2-kolom desktop */
+html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"] > [class*="DivContentContainer"],
+html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] [class*="DivContentContainer"],
+html.tiktok-pc-mobile-mode [class*="DivCommentContainer"],
+html.tiktok-pc-mobile-mode [class*="DivRelatedList"],
+html.tiktok-pc-mobile-mode [class*="DivRightContainer"],
+html.tiktok-pc-mobile-mode [data-e2e="comment-list"] {
+    display: none !important;
+    width: 0 !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 8. PERTAHANKAN TOMBOL AKSI KANAN (Like, Comment, Share, Follow)
+ * Pastikan selalu terlihat di sisi kanan video di atas safe-bottom
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode [class*="DivActionItemContainer"],
+html.tiktok-pc-mobile-mode [class*="DivActionBarContainer"],
+html.tiktok-pc-mobile-mode [class*="DivFeedActionBar"] {
+    position: absolute !important;
+    right: 10px !important;
+    bottom: calc(var(--safe-bottom) + 84px) !important;
+    z-index: 1200 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin: 0 !important;
+}
+
+html.tiktok-pc-mobile-mode [class*="DivActionItemContainer"] button,
+html.tiktok-pc-mobile-mode [class*="DivActionBarContainer"] button {
+    background-color: rgba(20, 20, 28, 0.55) !important;
+    backdrop-filter: blur(8px) !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+}
+
+/* Caption & Info Author di kiri bawah dengan padding aman */
+html.tiktok-pc-mobile-mode [class*="DivContentInfo"],
+html.tiktok-pc-mobile-mode [class*="DivAuthorContainer"],
+html.tiktok-pc-mobile-mode [class*="DivVideoInfoContainer"] {
+    position: absolute !important;
+    left: 14px !important;
+    right: 76px !important;
+    bottom: calc(var(--safe-bottom) + 74px) !important;
+    z-index: 1150 !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+    pointer-events: auto !important;
+}
+
+/* Safe padding atas untuk tombol close / back pada mode player modal */
+html.tiktok-pc-mobile-mode [data-e2e="browse-close"],
+html.tiktok-pc-mobile-mode [class*="StyledCloseIconContainer"],
+html.tiktok-pc-mobile-mode button[aria-label="Close"] {
+    top: calc(var(--safe-top) + 12px) !important;
+    left: 14px !important;
+    z-index: 1500 !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 9. SEMBUNYIKAN BANNER "OPEN IN APP" / "GET APP" / FOOTER DESKTOP
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode [class*="DivBottomContainer"],
+html.tiktok-pc-mobile-mode [class*="DivGetAppContainer"],
+html.tiktok-pc-mobile-mode [data-e2e="download-app-btn"],
+html.tiktok-pc-mobile-mode [class*="DivPromotionBanner"],
+html.tiktok-pc-mobile-mode [class*="DivOpenAppBanner"] {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 10. PASTIKAN MODAL LOGIN, QR, DAN CAPTCHA TETAP RAPI & INTERAKTIF
+ * ---------------------------------------------------------------------------- */
+html.tiktok-pc-mobile-mode [id*="login"],
+html.tiktok-pc-mobile-mode [class*="DivLoginModal"],
+html.tiktok-pc-mobile-mode [class*="captcha"],
+html.tiktok-pc-mobile-mode [id*="captcha"],
+html.tiktok-pc-mobile-mode [role="dialog"] {
+    max-width: 94vw !important;
+    z-index: 999990 !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 11. TOMBOL DOWNLOAD FLOATING (DIINJEKSI JS PADA HALAMAN /@user/video/<id>)
+ * ---------------------------------------------------------------------------- */
+#tiktok-pc-download-btn {
+    position: fixed;
+    left: 16px;
+    bottom: calc(var(--safe-bottom) + 18px);
+    z-index: 2147483000;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    min-height: 48px;
+    border: 1px solid rgba(37, 244, 238, 0.5);
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(18, 18, 26, 0.94), rgba(32, 16, 28, 0.94));
+    color: #ffffff;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(254, 44, 85, 0.25);
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#tiktok-pc-download-btn:active {
+    transform: scale(0.96);
+}
+
+#tiktok-pc-download-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: #25f4ee;
+    flex-shrink: 0;
+}
