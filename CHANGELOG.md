@@ -1,0 +1,128 @@
+# Changelog
+
+Semua perubahan penting pada project ini didokumentasikan di file ini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/),
+dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
+
+---
+
+## [2.0.0] — 2026-12-09
+
+Rilis besar: perpindahan fokus dari "restyle seluruh situs" menjadi
+**wrapper TikTok PC dengan tampilan mobile yang terkontrol**.
+
+### Added
+
+- **Bottom navigation ala TikTok mobile** yang disuntikkan langsung ke halaman:
+  Home, Discover, Upload, Inbox, Profile. Menggantikan sidebar desktop yang
+  disembunyikan, sehingga navigasi tetap tersedia di semua halaman.
+- **Arsitektur class tiga lapis** pada `tiktok-mobile.js`:
+  - `tiktok-pc-mobile-mode` → dipasang di **semua** halaman (kecuali login):
+    menyembunyikan sidebar dan header desktop, memaksa lebar `100vw`.
+  - `tiktok-pc-feed-mode` → hanya halaman feed (`/`, `/foryou`, `/following`):
+    setiap item menjadi `100dvh`, video `object-fit: cover`.
+  - `tiktok-pc-video-mode` → hanya halaman detail video: video fullscreen,
+    panel komentar/related kanan disembunyikan.
+- **Parameter URL desktop**: `?is_from_webapp=1&sender_device=pc` disertakan pada
+  URL utama dan URL detail video untuk memperkuat sinyal "sesi PC/web app".
+- **`ensureVideoFullscreen()`** — penyesuaian ukuran video berbasis JavaScript yang
+  hanya melonggarkan maksimal dua level parent, sehingga video mengisi layar tanpa
+  menggeser posisinya keluar viewport.
+- **Penyembunyian elemen promosi**: banner CapCut, promo musik, dan tautan
+  "Lihat terjemahan" tidak lagi mengganggu tampilan.
+- **Tombol Ikuti versi mobile**: dari pill besar desktop menjadi badge kecil
+  `26px` dengan teks pendek.
+- Dokumentasi lengkap: `README.md`, `CHANGELOG.md`, `LICENSE`, `RELEASE.md`.
+
+### Changed
+
+- Halaman awal sekarang **`/foryou`** (feed vertikal), bukan `/explore` (grid).
+- Viewport WebView diubah ke `useWideViewPort = false` dan
+  `loadWithOverviewMode = false`, sehingga layout mengikuti lebar layar HP
+  alih-alih 980px desktop.
+- Bottom navigation navigasi memakai reload penuh (`location.href`) supaya tidak
+  bergantung pada router internal TikTok yang tidak stabil.
+- Pemisahan tanggung jawab CSS: aturan fullscreen feed tidak lagi bocor ke grid
+  Discover/Profile.
+- Header desktop disembunyikan **hanya** di halaman video; di feed header tetap ada
+  agar tab Following/For You dan pencarian berfungsi.
+
+### Fixed
+
+- **Video freeze (audio jalan, frame diam).** Penyebab: pemaksaan
+  `transform: none !important` pada rantai parent `<video>` mematikan compositing
+  layer GPU milik TikTok. Properti tersebut dihapus.
+- **Video terdorong keluar layar.** Penyebab: `height: 100dvh` dipaksa ke delapan
+  level parent sehingga tinggi menumpuk. Sekarang maksimal dua level.
+- **Sidebar desktop muncul kembali saat pindah menu.** Penyebab: restyle bersifat
+  kondisional dan hanya aktif di feed/video. Sekarang chrome desktop disembunyikan
+  di semua halaman.
+- **Tombol refresh mengambang menutupi layar** — dihapus.
+- **`gradlew.bat` tidak ada** pada repo hasil generate AI Studio; ditambahkan agar
+  bisa di-build di Windows.
+- **Selector `DivBrowserModeContainer` tidak cocok** dengan DOM TikTok saat ini;
+  diganti dengan selector yang menargetkan elemen video/container secara langsung.
+- **`beyondBoundsPageCount` tidak tersedia** pada Compose 1.7 (BOM 2024.09.00);
+  diganti `beyondViewportPageCount`.
+
+### Removed
+
+- Mode toggle "Desktop View / Mobile View" beserta tombol mengambangnya.
+- Kode arsitektur eksperimen (feed harvester, ViewModel, player native Media3)
+  yang tidak dipakai pada rilis ini.
+- Dependensi sementara: `androidx.media3`, `androidx.webkit`, `coil-compose`.
+
+### Verified
+
+- Video benar-benar berjalan diuji lewat Android `logcat`:
+  `currentTime` bertambah (0.13 → 9.49 s), `paused=false`, `readyState=4`,
+  elemen video berukuran penuh (`411 × 914` dp pada emulator).
+- Navigasi Home → Discover → Profile: sidebar desktop tidak muncul lagi dan
+  bottom navigation tetap tampil.
+
+---
+
+## [1.5.0] — 2026-12-09
+
+### Added
+
+- **Injeksi CSS/JS mobile restyle** (`tiktok-mobile.css`, `tiktok-mobile.js`):
+  menyembunyikan header & sidebar, membuat video penuh layar, memindahkan action
+  rail ke kanan, menempatkan caption di kiri bawah.
+- **`MutationObserver`** untuk menangani SPA TikTok yang merender DOM secara dinamis.
+- **Deteksi halaman video** (`/@user/video/<id>`) dan tombol unduh mengambang.
+- **Pengambilan URL video** dari DOM `<video>` dan `PerformanceResourceTiming`.
+- **Safe-area inset** dari `WindowInsets` Android (notch & gesture bar) yang
+  diteruskan ke CSS sebagai `--safe-top` / `--safe-bottom`.
+- **Splash screen, progress bar, dan overlay offline** dengan tombol retry.
+
+### Changed
+
+- Viewport desktop penuh (`useWideViewPort = true`) sebagai basis layout.
+
+---
+
+## [1.0.0] — 2026-12-09
+
+Rilis awal (scaffold dari template AI Studio).
+
+### Added
+
+- Project Android Kotlin + Jetpack Compose, `minSdk 24`, `targetSdk 34`.
+- `MainActivity` dengan WebView fullscreen.
+- **User-Agent desktop** (`Chrome/120.0.0.0` di Windows 10) beserta override
+  header pada sub-request lewat OkHttp.
+- **Persistensi cookie** (`CookiePersistence`) agar sesi login bertahan.
+- **Blokir deep-link aplikasi native TikTok**: `intent://`, `snssdk1233://`,
+  `tiktok://`, halaman `/download` dan Play Store TikTok.
+- **Intent filter** untuk seluruh host TikTok: `tiktok.com`, `www.tiktok.com`,
+  `vm.tiktok.com`, `m.tiktok.com`, `vt.tiktok.com`.
+- **Fullscreen video HTML5** dan penanganan izin WebRTC (kamera/mikrofon) untuk
+  siaran langsung.
+- **Download video** via `DownloadManager` ke `Movies/TikTokPC`, dengan fallback
+  menyalin tautan ke clipboard.
+- **Anti-deteksi dasar**: `navigator.webdriver`, `navigator.platform`,
+  `window.chrome`.
+- **Auto-redirect ke feed** setelah login berhasil.
+- Tema gelap TikTok (Compose Material 3).
