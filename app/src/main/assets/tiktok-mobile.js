@@ -88,18 +88,196 @@
         var root = document.documentElement;
         if (!root) return;
 
-        // Jangan paksa layout mobile saat berada di halaman login penuh agar captcha/QR aman
-        var isLoginRoute = /^\/login/i.test(window.location.pathname || "");
-        if (restyleEnabled && !isLoginRoute) {
-            root.classList.add("tiktok-pc-mobile-mode");
-        } else {
-            root.classList.remove("tiktok-pc-mobile-mode");
-        }
+        // Tiga class dengan tanggung jawab terpisah:
+        //  - tiktok-pc-mobile-mode : sembunyikan chrome desktop (sidebar/header).
+        //                            Berlaku di SEMUA halaman, supaya sidebar tidak
+        //                            muncul lagi saat pindah ke Discover/Profile.
+        //  - tiktok-pc-feed-mode   : aturan fullscreen untuk feed For You.
+        //  - tiktok-pc-video-mode  : aturan fullscreen untuk halaman detail video.
+        var path = window.location.pathname || "";
+        var isLoginRoute = /^\/login/i.test(path);
+        var isFeedRoute = path === "/" || path === "" ||
+            /^\/(foryou|following)\/?$/i.test(path);
+        var isVideoPage = isVideoDetailPage();
+
+        // Login/captcha tetap layout desktop agar aman.
+        var restyled = restyleEnabled && !isLoginRoute;
+        root.classList.toggle("tiktok-pc-mobile-mode", restyled);
+        root.classList.toggle("tiktok-pc-feed-mode", restyled && isFeedRoute);
+        root.classList.toggle("tiktok-pc-video-mode", restyled && isVideoPage);
     }
 
     // =========================================================================
     // 3. DETEKSI HALAMAN VIDEO & EKSTRAKSI URL MP4
     // =========================================================================
+
+    /**
+     * Paksa video di halaman detail memenuhi seluruh layar.
+     *
+     * PENTING: jangan pernah memaksa `transform: none` atau melepas video dengan
+     * `position: fixed`. TikTok memakai transform untuk compositing layer GPU;
+     * mematikannya membuat AUDIO jalan tapi FRAME video membeku.
+     *
+     * Pendekatan aman: hanya atur ukuran/overflow pada rantai parent, tanpa
+     * menyentuh transform & tanpa memindahkan video dari alirannya.
+     */
+    function ensureVideoFullscreen() {
+        if (!isVideoDetailPage()) return;
+
+        var videos = document.querySelectorAll("video");
+        if (!videos.length) return;
+
+        var mainVideo = null;
+        var bestArea = 0;
+        for (var i = 0; i < videos.length; i++) {
+            var r = videos[i].getBoundingClientRect();
+            var area = r.width * r.height;
+            if (area > bestArea && r.width > 80) {
+                bestArea = area;
+                mainVideo = videos[i];
+            }
+        }
+        if (!mainVideo) return;
+
+        // Video: isi layar, crop ala TikTok mobile
+        var s = mainVideo.style;
+        s.setProperty("width", "100vw", "important");
+        s.setProperty("height", "100dvh", "important");
+        s.setProperty("max-width", "100vw", "important");
+        s.setProperty("max-height", "100dvh", "important");
+        s.setProperty("object-fit", "cover", "important");
+        s.setProperty("object-position", "center center", "important");
+        s.setProperty("margin", "0", "important");
+        s.setProperty("padding", "0", "important");
+        s.setProperty("border-radius", "0", "important");
+
+        // Rantai parent: cukup longgarkan batas aspect-ratio pada 2 level terdekat.
+        // JANGAN memaksa height 100dvh berulang di banyak level — tinggi akan
+        // menumpuk dan mendorong video keluar layar. JANGAN sentuh transform
+        // (mematikan compositing GPU -> audio jalan tapi frame beku).
+        var node = mainVideo.parentElement;
+        for (var depth = 0; depth < 2 && node; depth++) {
+            if (node === document.body || node === document.documentElement) break;
+            var st = node.style;
+            st.setProperty("max-height", "none", "important");
+            st.setProperty("max-width", "none", "important");
+            st.setProperty("aspect-ratio", "auto", "important");
+            st.setProperty("padding", "0", "important");
+            st.setProperty("margin", "0", "important");
+            node = node.parentElement;
+        }
+    }
+
+    // =========================================================================
+    // 3b. BOTTOM NAVIGATION ALA MOBILE (pengganti sidebar desktop)
+    // =========================================================================
+    var NAV_ID = "tiktok-pc-bottom-nav";
+
+    function ensureBottomNav() {
+        var existing = document.getElementById(NAV_ID);
+        var mobileMode = restyleEnabled &&
+            document.documentElement.classList.contains("tiktok-pc-mobile-mode");
+        if (!mobileMode) {
+            if (existing) existing.remove();
+            return;
+        }
+        if (existing) return;
+
+        var items = [
+            { label: "Home", path: "/foryou", icon: "M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z" },
+            { label: "Discover", path: "/explore", icon: "M12 2a10 10 0 100 20 10 10 0 000-20zm0 14a4 4 0 110-8 4 4 0 010 8z" },
+            { label: "Upload", path: "/upload", icon: "M12 5v14M5 12h14" },
+            { label: "Inbox", path: "/messages", icon: "M3 5h18v14H3z M3 6l9 7 9-7" },
+            { label: "Profile", path: "/profile", icon: "M12 12a4 4 0 100-8 4 4 0 000 8zm-8 8a8 8 0 0116 0z" }
+        ];
+
+        var nav = document.createElement("div");
+        nav.id = NAV_ID;
+        nav.setAttribute("style", [
+            "position:fixed",
+            "left:0",
+            "right:0",
+            "bottom:0",
+            "height:56px",
+            "background:#000",
+            "display:flex",
+            "align-items:stretch",
+            "z-index:2147482000",
+            "border-top:1px solid rgba(255,255,255,0.12)",
+            "padding-bottom:env(safe-area-inset-bottom,0px)",
+            "box-sizing:content-box",
+            "font-family:system-ui,-apple-system,sans-serif"
+        ].join(";"));
+
+        items.forEach(function (item, idx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.setAttribute("data-nav-index", String(idx));
+            btn.setAttribute("aria-label", item.label);
+            btn.setAttribute("style", [
+                "flex:1",
+                "background:transparent",
+                "border:0",
+                "color:#fff",
+                "display:flex",
+                "flex-direction:column",
+                "align-items:center",
+                "justify-content:center",
+                "gap:2px",
+                "padding:0",
+                "-webkit-tap-highlight-color:transparent",
+                "cursor:pointer"
+            ].join(";"));
+
+            var isUpload = item.label === "Upload";
+            var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.setAttribute("width", isUpload ? "30" : "22");
+            svg.setAttribute("height", isUpload ? "30" : "22");
+            svg.setAttribute("fill", "none");
+            svg.setAttribute("stroke", isUpload ? "#fff" : "currentColor");
+            svg.setAttribute("stroke-width", isUpload ? "2.5" : "1.8");
+            svg.setAttribute("stroke-linecap", "round");
+            svg.setAttribute("stroke-linejoin", "round");
+
+            if (isUpload) {
+                var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                rect.setAttribute("x", "2"); rect.setAttribute("y", "2");
+                rect.setAttribute("width", "20"); rect.setAttribute("height", "20");
+                rect.setAttribute("rx", "6");
+                rect.setAttribute("fill", "none");
+                rect.setAttribute("stroke", "#fff");
+                rect.setAttribute("stroke-width", "1.8");
+                svg.appendChild(rect);
+            }
+
+            var pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            pathEl.setAttribute("d", item.icon);
+            svg.appendChild(pathEl);
+
+            var labelEl = document.createElement("span");
+            labelEl.textContent = item.label;
+            labelEl.setAttribute("style", "font-size:10px;line-height:1;opacity:0.85");
+
+            btn.appendChild(svg);
+            if (!isUpload) btn.appendChild(labelEl);
+
+            btn.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                // Reload penuh: paling andal, tidak bergantung router internal TikTok.
+                // Sertakan penanda sesi desktop agar tetap varian PC.
+                try {
+                    var sep = item.path.indexOf("?") === -1 ? "?" : "&";
+                    window.location.href = item.path + sep + "is_from_webapp=1&sender_device=pc";
+                } catch (e) {}
+            });
+
+            nav.appendChild(btn);
+        });
+
+        document.body.appendChild(nav);
+    }
     function isVideoDetailPage() {
         var path = window.location.pathname || "";
         return /\/@[^/]+\/video\/\d+/i.test(path) || /\/video\/\d+/i.test(path);
@@ -196,6 +374,8 @@
         rafPending = false;
         applyRestyleClass();
         ensureDownloadButton();
+        ensureVideoFullscreen();
+        ensureBottomNav();
         notifyUrlIfChanged();
 
         // Kirim URL video DOM jika terdeteksi agar Android siap mendownload kapan saja

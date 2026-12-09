@@ -16,6 +16,7 @@
     <string name="dialog_native_blocked_message">Permintaan untuk membuka aplikasi TikTok native atau halaman unduhan aplikasi telah diblokir agar Anda tetap berada di mode desktop.</string>
     <string name="download_started">Mengunduh video ke Movies/TikTokPC…</string>
     <string name="download_failed_copied">URL video langsung tidak ditemukan. Tautan video disalin ke clipboard.</string>
+    <string name="dialog_share">Bagikan video</string>
     <string name="link_copied">Tautan video disalin ke clipboard</string>
     <string name="cd_restyle_toggle">Toggle tampilan mobile restyle</string>
     <string name="cd_reload_fyp">Muat ulang halaman Explore FYP</string>

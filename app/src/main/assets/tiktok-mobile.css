@@ -37,17 +37,22 @@ html.tiktok-pc-mobile-mode body {
     -webkit-tap-highlight-color: transparent;
 }
 
+/* Beri ruang bawah agar konten tidak tertutup bottom nav buatan sendiri */
+html.tiktok-pc-mobile-mode body {
+    padding-bottom: 60px !important;
+    box-sizing: border-box !important;
+}
+
 /* ----------------------------------------------------------------------------
- * 2. SEMBUNYIKAN HEADER STICKY DESKTOP
- * Fallback: #header, header, data-e2e header, & class DivHeaderContainer
- * Catatan: Jangan sembunyikan modal login/captcha!
- * ---------------------------------------------------------------------------- */
-html.tiktok-pc-mobile-mode #header,
-html.tiktok-pc-mobile-mode header[role="banner"],
-html.tiktok-pc-mobile-mode [data-e2e="tiktok-logo"] ~ *,
-html.tiktok-pc-mobile-mode [class*="DivHeaderContainer"],
-html.tiktok-pc-mobile-mode [class*="HeaderContainer"],
-html.tiktok-pc-mobile-mode [class*="HeaderWrapper"] {
+ * 2. HEADER STICKY DESKTOP
+ * HANYA disembunyikan di halaman video fullscreen (tiktok-pc-video-mode).
+ * Di feed, header TETAP ADA supaya tab Following/For You & pencarian berfungsi.
+ * ------------------------------------------------------------------------- */
+html.tiktok-pc-video-mode #header,
+html.tiktok-pc-video-mode header[role="banner"],
+html.tiktok-pc-video-mode [class*="DivHeaderContainer"],
+html.tiktok-pc-video-mode [class*="HeaderContainer"],
+html.tiktok-pc-video-mode [class*="HeaderWrapper"] {
     display: none !important;
     height: 0 !important;
     min-height: 0 !important;
@@ -96,13 +101,13 @@ html.tiktok-pc-mobile-mode [class*="DivPageContainer"] {
 }
 
 /* ----------------------------------------------------------------------------
- * 5. FEED VERTICAL (FOR YOU / FOLLOWING / VIDEO FEED)
- * Buat setiap item video full-width, tinggi 100vh, scroll-snap vertikal
+ * 5. FEED VERTICAL (FOR YOU / FOLLOWING)
+ * HANYA di feed-mode, supaya grid Explore/Profile tidak ikut jadi 100dvh.
  * ---------------------------------------------------------------------------- */
-html.tiktok-pc-mobile-mode [data-e2e="recommend-list-item-container"],
-html.tiktok-pc-mobile-mode [class*="DivItemContainer"],
-html.tiktok-pc-mobile-mode [class*="DivFeedItem"],
-html.tiktok-pc-mobile-mode article[data-e2e="feed-item"] {
+html.tiktok-pc-feed-mode [data-e2e="recommend-list-item-container"],
+html.tiktok-pc-feed-mode [class*="DivItemContainer"],
+html.tiktok-pc-feed-mode [class*="DivFeedItem"],
+html.tiktok-pc-feed-mode article[data-e2e="feed-item"] {
     width: 100vw !important;
     max-width: 100vw !important;
     min-height: 100vh !important;
@@ -120,13 +125,15 @@ html.tiktok-pc-mobile-mode article[data-e2e="feed-item"] {
 }
 
 /* Wrapper media/player di dalam feed item atau detail video */
-html.tiktok-pc-mobile-mode [class*="DivVideoCardContainer"],
-html.tiktok-pc-mobile-mode [class*="DivFeedVideoWrapper"],
-html.tiktok-pc-mobile-mode [class*="DivMediaCardWrapper"],
-html.tiktok-pc-mobile-mode [class*="DivBasicPlayerWrapper"],
-html.tiktok-pc-mobile-mode [class*="DivPlayerContainer"],
-html.tiktok-pc-mobile-mode [class*="DivVideoWrapper"],
-html.tiktok-pc-mobile-mode [data-e2e="feed-video"] {
+html.tiktok-pc-feed-mode [class*="DivVideoCardContainer"],
+html.tiktok-pc-feed-mode [class*="DivFeedVideoWrapper"],
+html.tiktok-pc-feed-mode [class*="DivMediaCardWrapper"],
+html.tiktok-pc-feed-mode [class*="DivBasicPlayerWrapper"],
+html.tiktok-pc-feed-mode [class*="DivPlayerContainer"],
+html.tiktok-pc-feed-mode [class*="DivVideoWrapper"],
+html.tiktok-pc-feed-mode [data-e2e="feed-video"],
+html.tiktok-pc-video-mode [class*="DivBasicPlayerWrapper"],
+html.tiktok-pc-video-mode [class*="DivPlayerContainer"] {
     width: 100vw !important;
     max-width: 100vw !important;
     height: 100dvh !important;
@@ -142,16 +149,102 @@ html.tiktok-pc-mobile-mode [data-e2e="feed-video"] {
 }
 
 /* Elemen <video> penuh di tengah dengan object-fit: cover */
-html.tiktok-pc-mobile-mode [data-e2e="feed-video"] video,
-html.tiktok-pc-mobile-mode [class*="DivPlayerContainer"] video,
-html.tiktok-pc-mobile-mode [class*="DivVideoContainer"] video,
-html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"] video,
-html.tiktok-pc-mobile-mode video.tiktok-web-player,
-html.tiktok-pc-mobile-mode xg-video-container video {
+html.tiktok-pc-feed-mode [data-e2e="feed-video"] video,
+html.tiktok-pc-feed-mode [class*="DivPlayerContainer"] video,
+html.tiktok-pc-feed-mode [class*="DivVideoContainer"] video,
+html.tiktok-pc-feed-mode video.tiktok-web-player,
+html.tiktok-pc-feed-mode xg-video-container video,
+html.tiktok-pc-video-mode [class*="DivVideoContainer"] video,
+html.tiktok-pc-video-mode video.tiktok-web-player,
+html.tiktok-pc-video-mode xg-video-container video {
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
     object-position: center center !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 5b. HALAMAN VIDEO: VIDEO MENGISI SELURUH TINGGI LAYAR
+ * ---------------------------------------------------------------------------- */
+
+/* Semua wrapper di rantai player dibuat penuh & tidak memaksa aspect-ratio */
+html.tiktok-pc-video-mode video {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+}
+
+/* Catatan penting soal fullscreen video:
+ * JANGAN memakai `position: fixed` pada <video> maupun `transform: none` pada
+ * parent-nya. TikTok memakai compositing GPU berbasis transform; mematikannya
+ * membuat audio tetap jalan tetapi frame video membeku.
+ * Ukuran fullscreen video diatur lewat JavaScript (ensureVideoFullscreen). */
+
+/* Wrapper player: paksa penuh agar video tidak terpotong parent */
+html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"],
+html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] {
+    background: #000000 !important;
+}
+
+/* Wrapper video: penuhi layar, hapus aspect-ratio & border radius desktop */
+html.tiktok-pc-video-mode [class*="DivVideoContainer"],
+html.tiktok-pc-video-mode [class*="DivBasicPlayerWrapper"],
+html.tiktok-pc-video-mode [class*="DivPlayerContainer"] {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    aspect-ratio: auto !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #000000 !important;
+}
+
+/* Banner promo CapCut / iklan in-video: sembunyikan */
+html.tiktok-pc-mobile-mode [class*="DivCapCut"],
+html.tiktok-pc-mobile-mode [class*="DivMusicPromo"],
+html.tiktok-pc-mobile-mode [class*="DivPromoBanner"],
+html.tiktok-pc-mobile-mode [class*="DivMusicInfoContainer"],
+html.tiktok-pc-mobile-mode [data-e2e*="capcut"] {
+    display: none !important;
+}
+
+/* "Lihat terjemahan" / see translation disembunyikan */
+html.tiktok-pc-mobile-mode [class*="DivTranslate"],
+html.tiktok-pc-mobile-mode [class*="TranslateLink"],
+html.tiktok-pc-mobile-mode [data-e2e*="translate"] {
+    display: none !important;
+}
+
+/* Tombol "Ikuti" desktop: ubah dari pill besar menjadi badge kecil rounded
+ * (gaya TikTok mobile: tombol merah kecil dengan teks pendek). */
+html.tiktok-pc-mobile-mode [data-e2e="browse-follow"],
+html.tiktok-pc-mobile-mode button[class*="FollowButton"],
+html.tiktok-pc-mobile-mode [class*="DivFollowButtonContainer"],
+html.tiktok-pc-mobile-mode button[class*="Button"][class*="Follow"] {
+    width: auto !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    min-width: 0 !important;
+    padding: 0 10px !important;
+    margin-left: 6px !important;
+    border-radius: 4px !important;
+    background: #fe2c55 !important;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    line-height: 26px !important;
+    font-weight: 600 !important;
+    vertical-align: middle !important;
+}
+
+html.tiktok-pc-mobile-mode [data-e2e="browse-follow"] span,
+html.tiktok-pc-mobile-mode [class*="DivFollowButtonContainer"] span {
+    font-size: 13px !important;
+    color: #ffffff !important;
 }
 
 /* ----------------------------------------------------------------------------
@@ -199,8 +292,10 @@ html.tiktok-pc-mobile-mode [class*="DivItemContainerV2"] {
  * 7. MODE DETAIL VIDEO / BROWSER MODE 2-KOLOM (/@user/video/<id>)
  * Sembunyikan kolom komentar & related samping, sisakan kolom video fullscreen
  * ---------------------------------------------------------------------------- */
-html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"],
-html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] {
+
+/* Container detail video: penuh layar, satu kolom */
+html.tiktok-pc-video-mode [class*="DivBrowserModeContainer"],
+html.tiktok-pc-video-mode [class*="DivVideoDetailContainer"] {
     position: fixed !important;
     inset: 0 !important;
     width: 100vw !important;
@@ -215,9 +310,9 @@ html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] {
     z-index: 1000 !important;
 }
 
-html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"] > [class*="DivVideoContainer"],
-html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] [class*="DivVideoContainer"],
-html.tiktok-pc-mobile-mode [class*="DivLeftVideo"] {
+html.tiktok-pc-video-mode [class*="DivBrowserModeContainer"] > [class*="DivVideoContainer"],
+html.tiktok-pc-video-mode [class*="DivVideoDetailContainer"] [class*="DivVideoContainer"],
+html.tiktok-pc-video-mode [class*="DivLeftVideo"] {
     width: 100vw !important;
     height: 100dvh !important;
     max-width: 100vw !important;
@@ -227,12 +322,12 @@ html.tiktok-pc-mobile-mode [class*="DivLeftVideo"] {
 }
 
 /* Sembunyikan panel kanan komentar / info / related video 2-kolom desktop */
-html.tiktok-pc-mobile-mode [class*="DivBrowserModeContainer"] > [class*="DivContentContainer"],
-html.tiktok-pc-mobile-mode [class*="DivVideoDetailContainer"] [class*="DivContentContainer"],
-html.tiktok-pc-mobile-mode [class*="DivCommentContainer"],
-html.tiktok-pc-mobile-mode [class*="DivRelatedList"],
-html.tiktok-pc-mobile-mode [class*="DivRightContainer"],
-html.tiktok-pc-mobile-mode [data-e2e="comment-list"] {
+html.tiktok-pc-video-mode [class*="DivBrowserModeContainer"] > [class*="DivContentContainer"],
+html.tiktok-pc-video-mode [class*="DivVideoDetailContainer"] [class*="DivContentContainer"],
+html.tiktok-pc-video-mode [class*="DivCommentContainer"],
+html.tiktok-pc-video-mode [class*="DivRelatedList"],
+html.tiktok-pc-video-mode [class*="DivRightContainer"],
+html.tiktok-pc-video-mode [data-e2e="comment-list"] {
     display: none !important;
     width: 0 !important;
 }
