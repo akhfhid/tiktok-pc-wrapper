@@ -18,3 +18,5 @@ local.properties
 debug.keystore
 .android-preview/
 gradle/gradle-daemon-jvm.properties
+
+*.apk
