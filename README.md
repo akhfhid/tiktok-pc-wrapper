@@ -258,22 +258,27 @@ git clone https://github.com/akhfhid/tiktok-pc-wrapper.git
 cd tiktok-pc-wrapper
 
 # Linux/macOS
-./gradlew assembleDebug
+./gradlew assembleRelease
 
 # Windows
-gradlew.bat assembleDebug
+gradlew.bat assembleRelease
 ```
 
-APK dihasilkan di:
+APK release dihasilkan di:
 
 ```
-app/build/outputs/apk/debug/app-debug.apk
+app/build/outputs/apk/release/app-release.apk
 ```
+
+Untuk build release diperlukan `release.keystore` di root project (tidak
+di-commit). Password dapat dioverride lewat environment variable
+`STORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`, dan `KEYSTORE_PATH`. Nilai bawaan
+cocok untuk pemakaian pribadi.
 
 Install ke perangkat:
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 ### Catatan signing

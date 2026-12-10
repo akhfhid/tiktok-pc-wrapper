@@ -101,6 +101,7 @@ jobs:
             FILES+=("$DBG")
           fi
 
+          # Daftar file yang benar-benar ada, dipakai untuk upload & release.
           printf '%s\n' "${FILES[@]}" > apk-files.txt
           echo "files=$(paste -sd, apk-files.txt)" >> "$GITHUB_OUTPUT"
           ls -lh "${FILES[@]}"
@@ -115,11 +116,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Stage APKs for release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p release-apks
+          while IFS= read -r f; do
+            [ -n "$f" ] && cp "$f" release-apks/
+          done < apk-files.txt
+          ls -lh release-apks
+
       - name: Attach APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            tiktok-pc-wrapper-v*-release.apk
-            tiktok-pc-wrapper-v*-debug.apk
-          fail_on_unmatched_files: true
+          files: release-apks/*
+          fail_on_unmatched_files: false
