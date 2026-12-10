@@ -24,6 +24,7 @@ tombol like/komentar di kanan, caption di kiri bawah, dan bottom navigation.
 - [Fitur](#fitur)
 - [Arsitektur](#arsitektur)
 - [Build dari Source](#build-dari-source)
+- [Konfigurasi Selektor Remote](#konfigurasi-selektor-remote)
 - [Continuous Integration](#continuous-integration)
 - [Packages & Release APK](#packages--release-apk)
 - [Struktur Project](#struktur-project)
@@ -180,6 +181,28 @@ dan `MainActivity.kt` → pembentukan URL video).
 - **Anti-deteksi dasar** — `navigator.webdriver`, `platform`, `window.chrome`.
 - **Blokir pembukaan app TikTok native** — `intent://`, `tiktok://`, halaman APK.
 
+### Interaksi dan kontrol
+
+- **Swipe atas/bawah** untuk pindah video.
+- **Double-tap** pada video untuk like.
+- **Tekan lama** untuk pause/play.
+- **Tombol mute** mengambang dengan state tersimpan.
+- **Pull-to-refresh** pada feed.
+- **Tombol pencarian** cepat menuju `/search`.
+
+### Halaman dan sesi
+
+- **Inbox, Profile, Upload, Search** memiliki URL builder khusus
+  (`TikTokPages.kt`) yang selalu membawa penanda sesi desktop.
+- **Logout** menghapus cookie sesi TikTok lalu memuat ulang feed.
+- Deteksi status login dari cookie `sessionid`.
+
+### Ketahanan terhadap perubahan TikTok
+
+- **Remote selector config** — daftar selektor DOM dapat diperbarui lewat
+  `selectors.json` di repo tanpa rebuild APK. Lihat
+  [docs/REMOTE-CONFIG.md](docs/REMOTE-CONFIG.md).
+
 ### Diketahui belum sempurna
 
 - Selektor CSS bergantung pada struktur DOM TikTok yang berubah sewaktu-waktu.
@@ -273,8 +296,32 @@ Repo ini memakai konfigurasi signing dari template AI Studio:
 
 ---
 
-## Continuous Integration
+## Konfigurasi Selektor Remote
 
+Struktur DOM TikTok berubah dari waktu ke waktu. Agar perbaikan tidak selalu
+memerlukan rebuild APK, daftar selektor disimpan di:
+
+```
+app/src/main/assets/selectors.json
+```
+
+Saat aplikasi dibuka:
+
+1. `RemoteSelectorConfig.refresh()` mengambil versi terbaru dari
+   `raw.githubusercontent.com` (branch `main`).
+2. Hasil yang valid disimpan ke `SharedPreferences`.
+3. `MobileStyleInjector` menyuntikkan JSON tersebut sebagai
+   `window.__tiktokPcSelectors`.
+4. `tiktok-mobile.js` membangun stylesheet tambahan dari konfigurasi itu,
+   sehingga perubahan selektor langsung berlaku pada pemuatan halaman berikutnya.
+
+Bila jaringan gagal, aplikasi memakai cache, lalu jatuh ke `assets/selectors.json`,
+lalu ke cadangan bawaan di kode. Detail skema dan contoh penambahan selektor ada di
+[docs/REMOTE-CONFIG.md](docs/REMOTE-CONFIG.md).
+
+---
+
+## Continuous Integration
 Setiap push tag `v*` (atau menjalankan workflow secara manual) akan otomatis:
 
 1. Build debug APK pada runner Ubuntu (`ubuntu-latest`).

@@ -85,12 +85,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.ui.theme.TikTokCyan
 import com.example.ui.theme.TikTokMagenta
 import com.example.ui.theme.TikTokObsidian
 import com.example.ui.theme.TikTokPCViewTheme
 import com.example.ui.theme.TikTokSurface
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -170,6 +172,7 @@ class MainActivity : ComponentActivity() {
         setupWindowInsetsListener()
         setupWebView()
         setupBackPressHandler()
+        refreshRemoteSelectors()
 
         overlayComposeView.setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
@@ -328,6 +331,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         )
+    }
+
+    /**
+     * Menyegarkan konfigurasi selektor dari GitHub tanpa memblokir UI.
+     * Bila berhasil, selektor baru dipakai pada injeksi halaman berikutnya.
+     */
+    private fun refreshRemoteSelectors() {
+        lifecycleScope.launch {
+            runCatching { RemoteSelectorConfig.refresh(applicationContext) }
+        }
     }
 
     private fun toggleRestyleMode() {
@@ -491,6 +504,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        /**
+         * Dipanggil dari tiktok-features.js saat user memilih logout.
+         * Menghapus cookie sesi TikTok lalu memuat ulang halaman.
+         */
+        @JavascriptInterface
+        fun logout() {
+            runOnUiThread {
+                TikTokPages.logout()
+                loadUrlSafely(DesktopModeHelper.EXPLORE_URL)
+            }
+        }
+
+        /** Status login untuk dipakai JS bila diperlukan. */
+        @JavascriptInterface
+        fun isLoggedIn(): Boolean = TikTokPages.isLoggedIn()
     }
 }
 

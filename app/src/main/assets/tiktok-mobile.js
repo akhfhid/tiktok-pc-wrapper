@@ -169,6 +169,106 @@
     }
 
     // =========================================================================
+    // 3c. CSS DINAMIS DARI REMOTE SELECTOR CONFIG
+    // =========================================================================
+
+    /**
+     * Membangun <style> dari `window.__tiktokPcSelectors` (diisi Kotlin dari
+     * assets/selectors.json atau cache remote). Style ini ditambahkan setelah
+     * stylesheet utama, sehingga perubahan selektor di repo langsung berlaku
+     * tanpa perlu rebuild APK.
+     */
+    var REMOTE_STYLE_ID = "tiktok-pc-remote-style";
+
+    function ensureRemoteSelectorStyles() {
+        var cfg = window.__tiktokPcSelectors;
+        if (!cfg || !cfg.selectors) return;
+
+        var s = cfg.selectors;
+        function list(name) {
+            var v = s[name];
+            return v && v.length ? v.join(",") : "";
+        }
+
+        var css = [];
+
+        function block(scope, selectors, declarations) {
+            if (!selectors) return;
+            var scoped = selectors.split(",").map(function (sel) {
+                return scope + " " + sel.trim();
+            }).join(", ");
+            css.push(scoped + "{" + declarations + "}");
+        }
+
+        var sidebar = list("sidebar");
+        var header = list("header");
+        var feedItem = list("feedItem");
+        var feedVideoWrapper = list("feedVideoWrapper");
+        var videoWrapper = list("videoWrapper");
+        var actionRail = list("actionRail");
+        var caption = list("caption");
+        var commentPanel = list("commentPanel");
+        var followButton = list("followButton");
+
+        // Sidebar disembunyikan di semua halaman
+        block("html.tiktok-pc-mobile-mode", sidebar,
+            "display:none!important;width:0!important;min-width:0!important;pointer-events:none!important;");
+
+        // Header disembunyikan hanya saat fullscreen video
+        block("html.tiktok-pc-video-mode", header,
+            "display:none!important;height:0!important;min-height:0!important;overflow:hidden!important;");
+
+        // Item feed setinggi layar
+        block("html.tiktok-pc-feed-mode", feedItem,
+            "width:100vw!important;max-width:100vw!important;height:100dvh!important;min-height:100dvh!important;" +
+            "margin:0!important;padding:0!important;position:relative!important;background:#000!important;");
+
+        // Wrapper video di feed
+        block("html.tiktok-pc-feed-mode", feedVideoWrapper,
+            "width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;" +
+            "margin:0!important;border-radius:0!important;overflow:hidden!important;background:#000!important;");
+
+        // Wrapper video di halaman detail
+        block("html.tiktok-pc-video-mode", videoWrapper,
+            "width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;" +
+            "aspect-ratio:auto!important;margin:0!important;padding:0!important;border-radius:0!important;background:#000!important;");
+
+        // Panel komentar disembunyikan saat mode video
+        block("html.tiktok-pc-video-mode", commentPanel,
+            "display:none!important;width:0!important;");
+
+        // Action rail di kanan
+        block("html.tiktok-pc-mobile-mode", actionRail,
+            "position:absolute!important;right:10px!important;bottom:96px!important;z-index:1200!important;" +
+            "display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;margin:0!important;");
+
+        // Caption di kiri bawah
+        block("html.tiktok-pc-mobile-mode", caption,
+            "position:absolute!important;left:14px!important;right:76px!important;bottom:84px!important;" +
+            "z-index:1150!important;color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.85)!important;pointer-events:auto!important;");
+
+        // Tombol Ikuti versi kecil
+        block("html.tiktok-pc-mobile-mode", followButton,
+            "width:auto!important;height:26px!important;min-height:26px!important;min-width:0!important;" +
+            "padding:0 10px!important;margin-left:6px!important;border-radius:4px!important;background:#fe2c55!important;" +
+            "color:#fff!important;font-size:13px!important;line-height:26px!important;font-weight:600!important;");
+
+        if (!css.length) return;
+
+        var head = document.head || document.documentElement;
+        if (!head) return;
+
+        var el = document.getElementById(REMOTE_STYLE_ID);
+        if (!el) {
+            el = document.createElement("style");
+            el.id = REMOTE_STYLE_ID;
+            el.type = "text/css";
+            head.appendChild(el);
+        }
+        el.textContent = css.join("\n");
+    }
+
+    // =========================================================================
     // 3b. BOTTOM NAVIGATION ALA MOBILE (pengganti sidebar desktop)
     // =========================================================================
     var NAV_ID = "tiktok-pc-bottom-nav";
@@ -373,6 +473,7 @@
     function runDomPass() {
         rafPending = false;
         applyRestyleClass();
+        ensureRemoteSelectorStyles();
         ensureDownloadButton();
         ensureVideoFullscreen();
         ensureBottomNav();

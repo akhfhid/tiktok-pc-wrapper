@@ -1,0 +1,189 @@
+/* ============================================================================
+ * TikTok PC View — UX Layer
+ * ----------------------------------------------------------------------------
+ * Gaya untuk elemen yang dibuat oleh tiktok-ux.js:
+ * - tombol mute & search mengambang
+ * - animasi hati double-tap
+ * - indikator pull-to-refresh
+ *
+ * Catatan: "40dp" di WebView dipetakan 1:1 menjadi 40px CSS.
+ * Semua selektor diawali #tiktok-pc-ux- atau .tiktok-pc-ux- agar tidak bentrok
+ * dengan class internal TikTok.
+ * ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+ * 1. TOMBOL BUNDAR MENGAMBANG
+ * ------------------------------------------------------------------------- */
+#tiktok-pc-ux-mute-btn,
+#tiktok-pc-ux-search-btn {
+    position: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+    background-color: rgba(20, 20, 28, 0.65);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    pointer-events: auto;
+    z-index: 2147483000;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+    -webkit-transition: -webkit-transform 0.12s ease, background-color 0.12s ease;
+}
+
+#tiktok-pc-ux-mute-btn:active,
+#tiktok-pc-ux-search-btn:active {
+    transform: scale(0.92);
+    -webkit-transform: scale(0.92);
+    background-color: rgba(20, 20, 28, 0.82);
+}
+
+/* Mute: kanan atas, aman terhadap notch (--safe-top dari Kotlin). */
+#tiktok-pc-ux-mute-btn {
+    top: calc(var(--safe-top, 28px) + 10px);
+    right: 14px;
+}
+
+/* Search: kiri atas, sedikit di bawah header feed agar tidak menutupi logo. */
+#tiktok-pc-ux-search-btn {
+    top: calc(var(--safe-top, 28px) + 66px);
+    left: 14px;
+}
+
+#tiktok-pc-ux-mute-btn svg,
+#tiktok-pc-ux-search-btn svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: #ffffff;
+    pointer-events: none;
+}
+
+/* Ikon mute: garis silang hanya tampil saat state muted. */
+#tiktok-pc-ux-mute-btn .tiktok-pc-ux-mute-slash {
+    display: none;
+}
+
+#tiktok-pc-ux-mute-btn.is-muted .tiktok-pc-ux-mute-wave {
+    display: none;
+}
+
+#tiktok-pc-ux-mute-btn.is-muted .tiktok-pc-ux-mute-slash {
+    display: block;
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. ANIMASI HATI DOUBLE-TAP
+ * ------------------------------------------------------------------------- */
+.tiktok-pc-ux-heart {
+    position: fixed;
+    width: 88px;
+    height: 88px;
+    margin: 0;
+    padding: 0;
+    transform: translate(-50%, -50%);
+    -webkit-transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 2147483001;
+    animation: tiktokPcHeartPop 600ms ease-out forwards;
+    -webkit-animation: tiktokPcHeartPop 600ms ease-out forwards;
+    will-change: transform, opacity;
+}
+
+.tiktok-pc-ux-heart svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    -webkit-filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
+}
+
+@keyframes tiktokPcHeartPop {
+    0% {
+        transform: translate(-50%, -50%) scale(0.4);
+        opacity: 1;
+    }
+    55% {
+        transform: translate(-50%, -50%) scale(1.2);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0;
+    }
+}
+
+@-webkit-keyframes tiktokPcHeartPop {
+    0% {
+        -webkit-transform: translate(-50%, -50%) scale(0.4);
+        opacity: 1;
+    }
+    55% {
+        -webkit-transform: translate(-50%, -50%) scale(1.2);
+        opacity: 1;
+    }
+    100% {
+        -webkit-transform: translate(-50%, -50%) scale(1);
+        opacity: 0;
+    }
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. INDIKATOR PULL-TO-REFRESH
+ * ------------------------------------------------------------------------- */
+#tiktok-pc-ux-pull-indicator {
+    position: fixed;
+    top: calc(var(--safe-top, 28px) + 8px);
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background-color: rgba(20, 20, 28, 0.65);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    transform: translate(-50%, -18px);
+    -webkit-transform: translate(-50%, -18px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    -webkit-transition: opacity 0.18s ease, -webkit-transform 0.18s ease;
+    pointer-events: none;
+    z-index: 2147483000;
+}
+
+/* Saat jari masih menahan: ikuti gerakan tanpa transisi. */
+#tiktok-pc-ux-pull-indicator.tiktok-pc-ux-ptr-active {
+    transition: none;
+    -webkit-transition: none;
+}
+
+/* Sudah melewati ambang 120px: beri warna aksen TikTok. */
+#tiktok-pc-ux-pull-indicator.tiktok-pc-ux-ptr-ready {
+    background-color: rgba(254, 44, 85, 0.85);
+}
+
+#tiktok-pc-ux-pull-indicator svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    transform-origin: 50% 50%;
+    -webkit-transform-origin: 50% 50%;
+    pointer-events: none;
+}

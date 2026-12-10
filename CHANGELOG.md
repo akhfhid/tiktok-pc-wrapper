@@ -7,6 +7,39 @@ dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 ---
 
+## [2.1.0] — 2026-12-10
+
+### Added
+
+- **Interaksi ala aplikasi mobile** (`tiktok-ux.js` / `tiktok-ux.css`):
+  - Swipe atas/bawah untuk pindah video.
+  - Double-tap pada video untuk like, lengkap dengan animasi hati.
+  - Tekan lama untuk pause/play.
+  - Tombol mute mengambang dengan state tersimpan di `localStorage`.
+  - Pull-to-refresh pada feed.
+  - Tombol pencarian cepat.
+- **Remote selector config**: `assets/selectors.json`,
+  `RemoteSelectorConfig.kt`, dan `docs/REMOTE-CONFIG.md`. Selektor DOM dapat
+  diperbarui lewat repo tanpa rebuild APK; aplikasi membangun stylesheet tambahan
+  dari konfigurasi tersebut.
+- **Helper halaman & sesi**: `TikTokPages.kt`, `assets/tiktok-features.js`, dan
+  `docs/FEATURES.md` untuk Search, Upload, Inbox, Profile, cek login, dan logout.
+- Bridge `TikTokPCBridge.logout()` dan `isLoggedIn()` agar logout berjalan dari JS.
+- Refresh konfigurasi selektor otomatis saat aplikasi dibuka.
+
+### Changed
+
+- `MobileStyleInjector` kini memuat empat aset berurutan: selektor remote, skrip
+  inti, CSS inti, lalu lapisan UX dan helper fitur.
+- Tombol mute tetap tersedia di feed, bukan hanya di halaman detail video.
+
+### Fixed
+
+- `NAV_ID is not defined` yang membuat bottom navigation hilang setelah injeksi
+  konfigurasi selektor remote ditambahkan.
+
+---
+
 ## [2.0.1] — 2026-12-10
 
 ### Added

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-10",
+  "selectors": {
+    "sidebar": ["[class*=\"DivSideNavContainer\"]", "[class*=\"DivFixedContentContainer\"]"],
+    "header": ["#header", "[class*=\"DivHeaderContainer\"]"],
+    "feedItem": ["[data-e2e=\"recommend-list-item-container\"]"],
+    "feedVideoWrapper": ["[data-e2e=\"feed-video\"]"],
+    "videoWrapper": ["[class*=\"DivBasicPlayerWrapper\"]", "[class*=\"DivPlayerContainer\"]"],
+    "actionRail": ["[class*=\"DivActionItemContainer\"]", "[class*=\"DivActionBarContainer\"]"],
+    "caption": ["[class*=\"DivContentInfo\"]", "[class*=\"DivAuthorContainer\"]"],
+    "commentPanel": ["[data-e2e=\"comment-list\"]"],
+    "followButton": ["[data-e2e=\"browse-follow\"]"],
+    "likeButton": ["[data-e2e=\"browse-like-icon\"]", "[data-e2e=\"like-icon\"]"]
+  }
+}
