@@ -26,14 +26,22 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "platform-tools" "build-tools;36.0.0" || true
-          sdkmanager --install "platforms;android-36.1" || sdkmanager --install "platforms;android-36"
+          if [ -z "${ANDROID_HOME}" ]; then
+            echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+            export ANDROID_HOME=/usr/local/lib/android/sdk
+          fi
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" || true
+          "$SDKMANAGER" --install "platforms;android-36.1" || "$SDKMANAGER" --install "platforms;android-36"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          cat local.properties 2>/dev/null || echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Generate debug keystore
         run: |
