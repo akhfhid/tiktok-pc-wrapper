@@ -7,6 +7,25 @@ dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 ---
 
+## [2.1.1] — 2026-12-10
+
+### Fixed
+
+- **Fitur pencarian menampilkan "No results found".** Tombol search sebelumnya
+  membuka `/search` tanpa parameter `q`, sehingga TikTok menampilkan halaman kosong.
+  Sekarang tombol memanggil dialog input native (`TikTokPCBridge.onSearchRequested`)
+  lalu membuka `/search?q=<kata kunci>`.
+- Label tombol dialog pencarian memakai string yang benar (`Batal` / `Cari`),
+  bukan lagi `Tetap di Aplikasi`.
+
+### Added
+
+- String resources: `action_cancel`, `action_search`, `search_dialog_title`,
+  `search_dialog_hint`.
+- Fallback `window.prompt` pada `tiktok-ux.js` bila bridge Android tidak tersedia.
+
+---
+
 ## [2.1.0] — 2026-12-10
 
 ### Added

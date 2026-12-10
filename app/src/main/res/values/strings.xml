@@ -12,6 +12,10 @@
     <string name="dialog_external_message">Tautan ini mengarah ke luar TikTok:\n%1$s</string>
     <string name="dialog_open_browser">Buka di Browser</string>
     <string name="dialog_stay_in_app">Tetap di Aplikasi</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_search">Cari</string>
+    <string name="search_dialog_title">Cari di TikTok</string>
+    <string name="search_dialog_hint">Kata kunci…</string>
     <string name="dialog_native_blocked_title">Tetap di TikTok PC View</string>
     <string name="dialog_native_blocked_message">Permintaan untuk membuka aplikasi TikTok native atau halaman unduhan aplikasi telah diblokir agar Anda tetap berada di mode desktop.</string>
     <string name="download_started">Mengunduh video ke Movies/TikTokPC…</string>

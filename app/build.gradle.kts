@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.tiktokpcview.rtxmqa"
     minSdk = 24
     targetSdk = 34
-    versionCode = 4
-    versionName = "2.1.0"
+    versionCode = 5
+    versionName = "2.1.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

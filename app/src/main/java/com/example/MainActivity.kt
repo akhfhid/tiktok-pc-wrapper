@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
     private var isFullscreenVideo by mutableStateOf(false)
     private var pendingExternalUrl by mutableStateOf<String?>(null)
     private var showNativeBlockedDialog by mutableStateOf(false)
+    private var showSearchDialog by mutableStateOf(false)
 
     // Safe area CSS pixels untuk JS/CSS injection
     private var safeTopCssPx: Int = 28
@@ -193,8 +194,16 @@ class MainActivity : ComponentActivity() {
                     isFullscreenVideo = isFullscreenVideo,
                     pendingExternalUrl = pendingExternalUrl,
                     showNativeBlockedDialog = showNativeBlockedDialog,
+                    showSearchDialog = showSearchDialog,
                     onToggleRestyle = { toggleRestyleMode() },
                     onRetry = { retryCurrentOrExplore() },
+                    onSearchSubmit = { query ->
+                        showSearchDialog = false
+                        if (query.isNotBlank()) {
+                            loadUrlSafely(TikTokPages.search(query))
+                        }
+                    },
+                    onDismissSearch = { showSearchDialog = false },
                     onConfirmExternalUrl = { url ->
                         pendingExternalUrl = null
                         openInExternalBrowser(url)
@@ -520,6 +529,15 @@ class MainActivity : ComponentActivity() {
         /** Status login untuk dipakai JS bila diperlukan. */
         @JavascriptInterface
         fun isLoggedIn(): Boolean = TikTokPages.isLoggedIn()
+
+        /**
+         * Dipanggil dari tombol search di halaman (tiktok-ux.js).
+         * Menampilkan dialog input pencarian native.
+         */
+        @JavascriptInterface
+        fun onSearchRequested() {
+            runOnUiThread { showSearchDialog = true }
+        }
     }
 }
 
@@ -532,8 +550,11 @@ private fun TikTokOverlayUi(
     isFullscreenVideo: Boolean,
     pendingExternalUrl: String?,
     showNativeBlockedDialog: Boolean,
+    showSearchDialog: Boolean,
     onToggleRestyle: () -> Unit,
     onRetry: () -> Unit,
+    onSearchSubmit: (String) -> Unit,
+    onDismissSearch: () -> Unit,
     onConfirmExternalUrl: (String) -> Unit,
     onDismissExternalUrl: () -> Unit,
     onDismissNativeBlocked: () -> Unit
@@ -634,6 +655,49 @@ private fun TikTokOverlayUi(
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+            )
+        }
+
+        // Dialog pencarian: TikTok tidak punya halaman /search tanpa query,
+        // jadi keyword diminta lewat dialog native sebelum navigasi.
+        if (showSearchDialog) {
+            var query by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = onDismissSearch,
+                containerColor = TikTokSurface,
+                title = {
+                    Text(
+                        text = stringResource(R.string.search_dialog_title),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.search_dialog_hint)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { onSearchSubmit(query.trim()) },
+                        colors = ButtonDefaults.buttonColors(containerColor = TikTokCyan),
+                        enabled = query.isNotBlank()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_search),
+                            color = Color(0xFF061316),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismissSearch) {
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )

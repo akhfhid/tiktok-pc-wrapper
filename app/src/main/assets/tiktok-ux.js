@@ -600,7 +600,19 @@
                 ev.preventDefault();
                 ev.stopPropagation();
                 try {
-                    window.location.href = "/search?is_from_webapp=1&sender_device=pc";
+                    // Prioritaskan dialog input native lewat bridge Android.
+                    // Tanpa query, /search hanya menampilkan "No results found".
+                    if (window.TikTokPCBridge && typeof window.TikTokPCBridge.onSearchRequested === "function") {
+                        window.TikTokPCBridge.onSearchRequested();
+                        return;
+                    }
+                    // Fallback bila bridge tidak tersedia (mis. halaman non-TikTok).
+                    var keyword = window.prompt("Cari di TikTok", "") || "";
+                    keyword = keyword.trim();
+                    if (keyword) {
+                        window.location.href = "/search?q=" + encodeURIComponent(keyword) +
+                            "&is_from_webapp=1&sender_device=pc";
+                    }
                 } catch (e) {
                     // Abaikan.
                 }
