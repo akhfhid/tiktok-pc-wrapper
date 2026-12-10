@@ -7,6 +7,26 @@ dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 ---
 
+## [2.1.2] — 2026-12-10
+
+### Fixed
+
+- Modal onboarding TikTok ("What would you like to watch on TikTok?") kini
+  ditutup otomatis agar tidak menghalangi interaksi.
+- Swipe vertikal untuk pindah video sekarang berlaku juga di feed For You,
+  bukan hanya di halaman detail video.
+- Fallback perpindahan video kini menyusuri container scroll internal TikTok
+  (`DivScrollContainer`, `DivBodyContainer`, `DivFeedContainer`, `main`).
+
+### Changed
+
+- APK release sekarang ditandatangani dengan keystore pribadi `release.keystore`
+  (bukan debug), dan bisa dioverride lewat env var `KEYSTORE_PATH`,
+  `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+- Keystore release tidak di-commit ke repository.
+
+---
+
 ## [2.1.1] — 2026-12-10
 
 ### Fixed

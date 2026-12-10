@@ -432,11 +432,19 @@
             fireClick(resolveClickTarget(el));
             return;
         }
-        // Fallback: geser halaman satu layar.
-        try {
-            window.scrollBy(0, direction * (window.innerHeight || 600));
-        } catch (e) {
-            // Abaikan.
+        // Fallback: geser container scroll satu layar. Feed desktop TikTok
+        // biasanya menggulung di dalam elemen, bukan di window.
+        var delta = direction * (window.innerHeight || 600);
+        try { window.scrollBy(0, delta); } catch (e) {}
+        var containers = document.querySelectorAll(
+            '[class*=DivScrollContainer],[class*=DivBodyContainer],[class*=DivFeedContainer],main,[data-e2e=recommend-list]'
+        );
+        for (var i = 0; i < containers.length; i++) {
+            var c = containers[i];
+            if (c.scrollHeight > c.clientHeight + 40) {
+                c.scrollTop += delta;
+                break;
+            }
         }
     }
 
@@ -719,11 +727,82 @@
     }
 
     // =====================================================================
+    // 7b. TUTUP MODAL ONBOARDING / "What would you like to watch"
+    // =====================================================================
+    var ONBOARDING_ID = "tiktok-pc-ux-onboard-closed";
+
+    function dismissOnboarding() {
+        try {
+            // Modal TikTok untuk user baru (belum login) menghalangi interaksi.
+            // Tutup hanya jika user belum pernah menutupnya di sesi ini.
+            if (window.sessionStorage && sessionStorage.getItem(ONBOARDING_ID)) return;
+
+            // Cari elemen teks PALING KECIL yang mengandung headline.
+            // Jangan ambil container besar (biasanya yang pertama cocok).
+            var nodes = document.querySelectorAll("div,span,h1,h2,p");
+            var headline = null;
+            var bestArea = 1e9;
+            for (var i = 0; i < nodes.length; i++) {
+                var t = (nodes[i].textContent || "").trim();
+                if (!/What would you like to watch on TikTok/i.test(t)) continue;
+                if (nodes[i].children.length > 0) continue;
+                var r = nodes[i].getBoundingClientRect();
+                var area = r.width * r.height;
+                if (r.width > 0 && area < bestArea) {
+                    bestArea = area;
+                    headline = nodes[i];
+                }
+            }
+            if (!headline) return;
+
+            var hr = headline.getBoundingClientRect();
+            if (hr.width < 10 || hr.height < 10) return;
+
+            // Tombol X ada di kanan atas headline. Cari elemen kecil yang
+            // bisa diklik di sekitar sana, di seluruh dokumen.
+            var all = document.querySelectorAll("button,[role=button],svg,[class*=Close],[class*=close],i");
+            var best = null;
+            var bestDist = 1e9;
+            for (var j = 0; j < all.length; j++) {
+                var c = all[j];
+                var rect = c.getBoundingClientRect();
+                if (rect.width < 8 || rect.height < 8 || rect.width > 70 || rect.height > 70) continue;
+                var cx = rect.left + rect.width / 2;
+                var cy = rect.top + rect.height / 2;
+                if (cx < hr.right || cx > hr.right + 220) continue;
+                if (cy < hr.top - 110 || cy > hr.top + 110) continue;
+                var dist = (cx - hr.right) + Math.abs(cy - hr.top);
+                if (dist < bestDist) { bestDist = dist; best = c; }
+            }
+
+            if (best) {
+                best.click();
+            } else {
+                try {
+                    document.dispatchEvent(new KeyboardEvent("keydown", {
+                        key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true
+                    }));
+                } catch (e) {}
+            }
+            if (window.sessionStorage) sessionStorage.setItem(ONBOARDING_ID, "1");
+        } catch (e) {}
+    }
+
+    // Pasang observer global: modal bisa muncul kapan saja (termasuk saat pindah halaman)
+    // sehingga refreshUi saja tidak cukup.
+    if (!window.__tiktokPcOnboardWatcherInstalled) {
+        window.__tiktokPcOnboardWatcherInstalled = true;
+        window.setInterval(dismissOnboarding, 1500);
+    }
+
+    // =====================================================================
     // 8. REFRESH UI (SPA)
     // =====================================================================
     function refreshUi() {
         if (!document.body) return;
         if (document.hidden) return;
+
+        dismissOnboarding();
 
         var onVideo = isVideoDetailPage();
         var onFeed = isFeedPage();
@@ -950,7 +1029,9 @@
         }
 
         // Swipe vertikal => video berikutnya (atas) / sebelumnya (bawah).
-        if (g.onVideo && absY >= SWIPE_MIN_PX && absY > absX * 1.15 &&
+        // Berlaku di feed maupun halaman detail video.
+        var canSwitch = g.onVideo || g.onFeed;
+        if (canSwitch && absY >= SWIPE_MIN_PX && absY > absX * 1.15 &&
             duration <= SWIPE_MAX_MS) {
             lastTapAt = 0;
             preventDefaultSafe(ev);

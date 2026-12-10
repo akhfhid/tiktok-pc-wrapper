@@ -20,3 +20,4 @@ debug.keystore
 gradle/gradle-daemon-jvm.properties
 
 *.apk
+release.keystore
