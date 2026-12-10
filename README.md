@@ -24,6 +24,7 @@ tombol like/komentar di kanan, caption di kiri bawah, dan bottom navigation.
 - [Fitur](#fitur)
 - [Arsitektur](#arsitektur)
 - [Build dari Source](#build-dari-source)
+- [Continuous Integration](#continuous-integration)
 - [Packages & Release APK](#packages--release-apk)
 - [Struktur Project](#struktur-project)
 - [Batasan & Catatan](#batasan--catatan)
@@ -224,7 +225,6 @@ Alur singkat:
 ## Build dari Source
 
 ### Prasyarat
-
 - Android Studio (Ladybug atau lebih baru) **atau** JDK 17+ dan Android SDK
 - `compileSdk 36`, `minSdk 24`, `targetSdk 34`
 
@@ -270,6 +270,35 @@ Repo ini memakai konfigurasi signing dari template AI Studio:
 - **Release** membutuhkan `my-upload-key.jks` beserta environment variable
   `STORE_PASSWORD`, `KEY_PASSWORD`, dan `KEYSTORE_PATH`. Untuk pemakaian pribadi,
   build debug sudah cukup.
+
+---
+
+## Continuous Integration
+
+Setiap push tag `v*` (atau menjalankan workflow secara manual) akan otomatis:
+
+1. Build debug APK pada runner Ubuntu (`ubuntu-latest`).
+2. Mengunggah APK sebagai workflow artifact (retensi 30 hari).
+3. Melampirkan APK ke GitHub Release yang sesuai tag.
+
+Workflow: `.github/workflows/build-apk.yml`
+
+```bash
+# memicu rilis otomatis
+git tag -a v2.0.2 -m "v2.0.2"
+git push origin v2.0.2
+```
+
+Environment CI yang dipakai:
+
+| Komponen | Versi |
+|---|---|
+| JDK | Temurin 21 |
+| Platform SDK | `platforms;android-36.1` |
+| Build tools | `build-tools;36.0.0` |
+| Gradle | 9.3.1 (wrapper) |
+
+`debug.keystore` dibuat otomatis di runner, jadi tidak perlu di-commit.
 
 ---
 

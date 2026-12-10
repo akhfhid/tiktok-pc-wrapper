@@ -7,6 +7,29 @@ dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 ---
 
+## [2.0.1] — 2026-12-10
+
+### Added
+
+- Workflow GitHub Actions (`.github/workflows/build-apk.yml`) yang otomatis
+  mem-build APK debug pada setiap push tag `v*`, mengunggahnya sebagai artifact,
+  dan melampirkannya ke Release.
+- Bagian **Continuous Integration** pada README.
+
+### Changed
+
+- Action CI diperbarui ke versi mayor terkini (`checkout@v5`, `setup-java@v5`,
+  `upload-artifact@v5`).
+- Workflow memakai Android SDK bawaan runner, bukan `android-actions/setup-android`,
+  karena action tersebut menjalankan `sdkmanager tools` yang sudah tidak tersedia.
+
+### Removed
+
+- Seluruh emoji pada `README.md` dan `RELEASE.md` agar konsisten dan mudah dibaca
+  di terminal.
+
+---
+
 ## [2.0.0] — 2026-12-09
 
 Rilis besar: perpindahan fokus dari "restyle seluruh situs" menjadi
