@@ -1,11 +1,10 @@
-# Release v2.0.0 — TikTok PC Wrapper
+﻿# Release v2.0.0 — TikTok PC Wrapper
 
 **Tanggal:** 9 Desember 2026
 **Tipe:** Major release
 **APK:** `tiktok-pc-wrapper-v2.0.0-debug.apk`
 
-> **IF U KNOW, U KNOW.** 👀
-
+> **IF U KNOW, U KNOW.**
 ---
 
 ## Ringkasan
@@ -54,26 +53,26 @@ sesuai pengalaman menonton yang diharapkan.
 
 ## Perbaikan Penting
 
-### 🐛 Video freeze — audio jalan, frame diam
+### Video freeze — audio jalan, frame diam
 **Akar masalah:** pemaksaan `transform: none !important` pada rantai parent `<video>`
 mematikan compositing layer GPU yang dipakai TikTok.
 
 **Perbaikan:** properti tersebut dihapus seluruhnya. Video kini berjalan normal —
 diverifikasi lewat `logcat`: `currentTime` bertambah, `paused=false`, `readyState=4`.
 
-### 🐛 Video terdorong ke luar layar
+### Video terdorong ke luar layar
 **Akar masalah:** `height: 100dvh` dipaksa ke delapan level parent sehingga tinggi
 menumpuk dan video bergeser ke bawah viewport.
 
 **Perbaikan:** maksimal dua level parent yang dilonggarkan.
 
-### 🐛 Sidebar muncul lagi saat pindah menu
+### Sidebar muncul lagi saat pindah menu
 **Akar masalah:** restyle sebelumnya kondisional — hanya aktif di feed dan halaman
 video. Begitu pindah ke Discover/Profile, class restyle dilepas.
 
 **Perbaikan:** chrome desktop kini disembunyikan di semua halaman.
 
-### 🐛 Lain-lain
+### Lain-lain
 - Tombol refresh mengambang yang menutupi layar — dihapus.
 - `gradlew.bat` yang hilang pada repo hasil generate AI Studio — ditambahkan.
 - Tombol Ikuti desktop (pill besar) — diubah jadi badge kecil gaya mobile.

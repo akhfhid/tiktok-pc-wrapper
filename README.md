@@ -1,6 +1,6 @@
-# TikTok PC Wrapper (Android)
+﻿# TikTok PC Wrapper (Android)
 
-> **IF U KNOW, U KNOW.** 👀
+> **IF U KNOW, U KNOW.**
 >
 > Kamu tahu bedanya FYP TikTok di HP dan di PC. Kamu tahu kenapa konten yang muncul
 > di beranda *selalu* terasa beda pas pindah perangkat. Dan kamu tahu kenapa
@@ -124,9 +124,9 @@ hanya nilai `sender_device` dan User-Agent pengirim:
 | User-Agent pengirim | Chrome / Windows 10 | Chrome / Android 14 |
 | **Ukuran HTML awal** | **461 KB** | **202 KB** |
 | **Bundle JS yang dimuat** | `explore.*`, `foryou.*`, `feed-navigation-buttons.*`, `following-immersive-feed-layout.*` | `pages.foryou.*` (satu bundle) |
-| **Desktop bundle** (`webapp-desktop`) | ✅ Ada | — |
-| **Mobile UI strategy** (`mobile.smartui.uiStrategy`) | — | ✅ Ada |
-| **Immersive player** | ✅ Ada | ❌ Tidak ada |
+| **Desktop bundle** (`webapp-desktop`) | Ya | — |
+| **Mobile UI strategy** (`mobile.smartui.uiStrategy`) | — | Ya |
+| **Immersive player** | Ya | Tidak ada |
 | **Sample video ID** | `7717246775496967687`, `7717246712528700434`, … | `7717246770614683144`, … |
 
 **Kesimpulan:** dengan parameter dan User-Agent yang dipakai aplikasi ini
@@ -165,27 +165,27 @@ dan `MainActivity.kt` → pembentukan URL video).
 
 ### Sudah berjalan
 
-- ✅ **FYP desktop** — User-Agent PC dikunci, konten yang tampil adalah feed PC.
-- ✅ **Bottom navigation ala mobile** — Home, Discover, Upload, Inbox, Profile.
-- ✅ **Video fullscreen vertikal** — crop `object-fit: cover`, bukan letterbox.
-- ✅ **Action rail kanan** — like, komentar, simpan, share.
-- ✅ **Caption kiri bawah** — username, hashtag berwarna, ticker musik.
-- ✅ **Sidebar & header desktop disembunyikan** di semua halaman.
-- ✅ **Login TikTok** — login berjalan di dalam WebView; cookie persisten.
-- ✅ **Deep-link TikTok** — link `tiktok.com`, `vm.tiktok.com`, `vt.tiktok.com`
+- **FYP desktop** — User-Agent PC dikunci, konten yang tampil adalah feed PC.
+- **Bottom navigation ala mobile** — Home, Discover, Upload, Inbox, Profile.
+- **Video fullscreen vertikal** — crop `object-fit: cover`, bukan letterbox.
+- **Action rail kanan** — like, komentar, simpan, share.
+- **Caption kiri bawah** — username, hashtag berwarna, ticker musik.
+- **Sidebar & header desktop disembunyikan** di semua halaman.
+- **Login TikTok** — login berjalan di dalam WebView; cookie persisten.
+- **Deep-link TikTok** — link `tiktok.com`, `vm.tiktok.com`, `vt.tiktok.com`
   dari aplikasi lain dibuka di dalam app ini.
-- ✅ **Download video** — tombol unduh pada halaman video (`Movies/TikTokPC`),
+- **Download video** — tombol unduh pada halaman video (`Movies/TikTokPC`),
   dengan fallback menyalin tautan.
-- ✅ **Anti-deteksi dasar** — `navigator.webdriver`, `platform`, `window.chrome`.
-- ✅ **Blokir pembukaan app TikTok native** — `intent://`, `tiktok://`, halaman APK.
+- **Anti-deteksi dasar** — `navigator.webdriver`, `platform`, `window.chrome`.
+- **Blokir pembukaan app TikTok native** — `intent://`, `tiktok://`, halaman APK.
 
 ### Diketahui belum sempurna
 
-- ⚠️ Selektor CSS bergantung pada struktur DOM TikTok yang berubah sewaktu-waktu.
+- Selektor CSS bergantung pada struktur DOM TikTok yang berubah sewaktu-waktu.
   Kalau layout tiba-tiba aneh, biasanya cukup memperbarui `tiktok-mobile.css`.
-- ⚠️ Komentar masih ditampilkan sebagai panel desktop yang disembunyikan; belum ada
+- Komentar masih ditampilkan sebagai panel desktop yang disembunyikan; belum ada
   bottom sheet komentar native.
-- ⚠️ Halaman login/captcha sengaja **tidak** direstyle agar verifikasi tetap aman.
+- Halaman login/captcha sengaja **tidak** direstyle agar verifikasi tetap aman.
 
 ---
 
