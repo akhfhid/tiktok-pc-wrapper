@@ -227,6 +227,8 @@ app/src/main/
 │   ├── TikTokWebViewClient.kt     # Navigasi, blokir deep-link native, error
 │   ├── TikTokWebChromeClient.kt   # Fullscreen video HTML5 & permission WebRTC
 │   ├── MobileStyleInjector.kt     # Injeksi CSS/JS
+│   ├── RequestBlocklist.kt        # Daftar blokir telemetri (sempit)
+│   ├── VideoQualityPrefs.kt       # Pengaturan kualitas video
 │   ├── CookiePersistence.kt       # Cookie & sesi login
 │   ├── VideoDownloadHelper.kt     # DownloadManager + fallback
 │   └── ui/theme/                  # Tema dark TikTok
@@ -422,6 +424,11 @@ tiktok-pc-wrapper/
   (minimal 720p) dibuang dari `bitrateInfo`, video yang sepenuhnya di luar layar
   di-pause otomatis, dan skrip injeksi dibatasi frekuensinya. Video TikTok tidak
   berada di dalam iframe.
+- Kualitas video bisa dipilih lewat tombol slider di halaman (Otomatis / Hemat
+  data 540p / Tinggi). *Otomatis* memakai 540p di HP RAM ≤ 4,5 GiB.
+- Request telemetri (monitoring/analitik TikTok, Google Analytics) diblokir lewat
+  daftar sempit di `RequestBlocklist.kt`; feed, video, login, dan captcha tidak
+  pernah diblokir.
 - Halaman login & captcha sengaja dibiarkan layout desktop agar verifikasi tidak rusak.
 - Beberapa video landscape akan tampil dengan ruang hitam atas-bawah; itu perilaku
   normal TikTok, bukan bug.

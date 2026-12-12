@@ -9,6 +9,30 @@ dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [2.1.4] — 2026-12-12
 
+### Added
+
+- **Pengaturan kualitas video.** Tombol baru (ikon slider, di bawah tombol mute)
+  membuka dialog **Kualitas video**: *Otomatis* (disarankan), *Hemat data
+  (540p)*, atau *Tinggi* (tanpa batas). Pilihan disimpan dan langsung berlaku
+  setelah halaman dimuat ulang. *Otomatis* memakai batas 540p di HP RAM kecil
+  (`isLowRamDevice` atau RAM ≤ 4,5 GiB, mis. Redmi 13C 4 GB), selain itu sesuai
+  resolusi layar (minimal 720p). Bila batas lebih kecil dari semua varian yang
+  tersedia, varian terkecil yang dipakai.
+
+### Changed
+
+- **Telemetri diblokir secara sempit** (`RequestBlocklist.kt`): batch monitoring
+  `mon*.tiktokv.com/monitor_browser/collect/…`, batch analitik `mcs*.tiktokv.com
+  …/list`, serta Google Analytics / Tag Manager / DoubleClick dijawab lokal
+  (`200`, isi kosong) tanpa ke jaringan, menghemat CPU, memori, dan kuota.
+  Feed, `/api/`, video, login, captcha, komentar, bundle JS, dan SDK keamanan
+  (`mssdk`, `xlog`) sengaja tidak disentuh.
+- **Scroll tidak menunggu main thread.** Listener `touchmove` kini passive; listener
+  non-passive untuk pull-to-refresh hanya dipasang saat feed berada di paling
+  atas.
+- **Memori menipis** (`onTrimMemory`): video di luar layar langsung di-pause, dan
+  pada level kritis cache memori WebView dibuang (cache disk tidak disentuh).
+
 ### Fixed
 
 - **Video patah-patah (fps rendah) di HP kelas bawah** walau scroll & UI mulus
