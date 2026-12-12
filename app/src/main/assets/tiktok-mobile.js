@@ -548,6 +548,25 @@
         }
     }
 
+    /**
+     * Dipanggil Android saat memori menipis (onTrimMemory): pause SEKARANG semua
+     * video yang sedang diputar di luar layar, tanpa menunggu jeda 700 ms.
+     */
+    window.__tiktokPcTrimMemory = function () {
+        var videos = document.getElementsByTagName("video");
+        for (var i = 0; i < videos.length; i++) {
+            var v = videos[i];
+            if (v.__tiktokPcOffscreen && !v.paused) {
+                try {
+                    v.__tiktokPcPausedByWrapper = true;
+                    v.pause();
+                } catch (e) {
+                    v.__tiktokPcPausedByWrapper = false;
+                }
+            }
+        }
+    };
+
     function watchVideoVisibility() {
         if (typeof window.IntersectionObserver !== "function") return;
         if (!visibilityObserver) {

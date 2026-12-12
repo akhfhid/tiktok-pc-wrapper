@@ -7,6 +7,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
 
 /**
  * Custom WebViewClient untuk:
@@ -88,6 +89,15 @@ class TikTokWebViewClient(
     ): WebResourceResponse? {
         if (request == null) return null
 
+        // Telemetri/analitik yang jelas tidak dibutuhkan: jawab lokal tanpa ke jaringan.
+        val blockKind = RequestBlocklist.match(
+            request.url.host.orEmpty(),
+            request.url.path.orEmpty()
+        )
+        if (blockKind != null) {
+            return blockedResponse(blockKind, request.requestHeaders)
+        }
+
         val url = request.url.toString()
         if (isLikelyVideoStreamUrl(url, request.requestHeaders)) {
             onVideoStreamDetected(url)
@@ -168,6 +178,38 @@ class TikTokWebViewClient(
     }
 
     companion object {
+        /**
+         * Respons pengganti untuk request yang diblokir [RequestBlocklist].
+         * Status 200 + header CORS supaya SDK telemetri menganggap pengiriman
+         * berhasil dan tidak mengulang (retry) terus-menerus.
+         */
+        private fun blockedResponse(
+            kind: RequestBlocklist.Kind,
+            requestHeaders: Map<String, String>?
+        ): WebResourceResponse {
+            val (mime, body) = when (kind) {
+                RequestBlocklist.Kind.JSON -> "application/json" to "{}"
+                RequestBlocklist.Kind.SCRIPT -> "text/javascript" to ""
+                RequestBlocklist.Kind.EMPTY -> "text/plain" to ""
+            }
+            val origin = requestHeaders?.entries
+                ?.firstOrNull { it.key.equals("Origin", ignoreCase = true) }
+                ?.value
+            val headers = mutableMapOf("Cache-Control" to "no-store")
+            if (!origin.isNullOrBlank()) {
+                headers["Access-Control-Allow-Origin"] = origin
+                headers["Access-Control-Allow-Credentials"] = "true"
+            }
+            return WebResourceResponse(
+                mime,
+                "utf-8",
+                200,
+                "OK",
+                headers,
+                ByteArrayInputStream(body.toByteArray(Charsets.UTF_8))
+            )
+        }
+
         fun isTikTokHost(host: String): Boolean {
             return host == "tiktok.com" ||
                 host.endsWith(".tiktok.com") ||

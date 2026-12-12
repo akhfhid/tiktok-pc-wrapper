@@ -854,6 +854,8 @@
         ensureSearchButton(onFeed);
         ensurePullIndicator(onFeed);
         updateMuteButton();
+        // Jangan cabut listener di tengah gesture tarik.
+        if (!pulling) updateBlockingTouchMove(onFeed && isFeedAtTop(document.body));
     }
 
     function scheduleRefresh(delay) {
@@ -995,13 +997,6 @@
 
         if (pulling) {
             pullDist = clamp(dy - 8, 0, PULL_MAX_PX);
-            if (ev.cancelable) {
-                try {
-                    ev.preventDefault();
-                } catch (e) {
-                    // Listener passive; abaikan.
-                }
-            }
             showPull(pullDist);
             return;
         }
@@ -1013,15 +1008,51 @@
             clearLongTimer();
             pullDist = clamp(dy - 8, 0, PULL_MAX_PX);
 
-            if (ev.cancelable) {
-                try {
-                    ev.preventDefault();
-                } catch (e) {
-                    // Listener passive; abaikan.
-                }
-            }
             showPull(pullDist);
         }
+    }
+
+    // Listener touchmove NON-passive terpisah yang hanya memanggil preventDefault
+    // saat pull-to-refresh berjalan. Listener ini hanya dipasang selama feed
+    // berada di paling atas; di luar itu semua touchmove bersifat passive
+    // sehingga scroll/swipe tidak perlu menunggu main thread TikTok yang sibuk.
+    var blockingMoveInstalled = false;
+
+    function onTouchMoveBlocking(ev) {
+        if (pulling && ev.cancelable) {
+            try {
+                ev.preventDefault();
+            } catch (e) {
+                // Abaikan.
+            }
+        }
+    }
+
+    function updateBlockingTouchMove(needed) {
+        if (needed === blockingMoveInstalled) return;
+        blockingMoveInstalled = needed;
+        if (needed) {
+            addTouchListener("touchmove", onTouchMoveBlocking, { passive: false, capture: true });
+        } else {
+            try {
+                document.removeEventListener("touchmove", onTouchMoveBlocking, { capture: true });
+            } catch (e) {
+                document.removeEventListener("touchmove", onTouchMoveBlocking, true);
+            }
+        }
+    }
+
+    // Scroll tidak selalu memicu MutationObserver, jadi cek ulang posisi
+    // "paling atas" setelah scroll berhenti (debounce, passive).
+    var atTopCheckTimer = 0;
+
+    function onScrollForPull() {
+        if (atTopCheckTimer) window.clearTimeout(atTopCheckTimer);
+        atTopCheckTimer = window.setTimeout(function () {
+            atTopCheckTimer = 0;
+            if (pulling) return;
+            updateBlockingTouchMove(isFeedPage() && isFeedAtTop(document.body));
+        }, 150);
     }
 
     function onTouchEnd(ev) {
@@ -1109,9 +1140,10 @@
     function installGestureListeners() {
         // Capture: tetap menerima event walau TikTok memanggil stopPropagation.
         addTouchListener("touchstart", onTouchStart, { passive: true, capture: true });
-        addTouchListener("touchmove", onTouchMove, { passive: false, capture: true });
+        addTouchListener("touchmove", onTouchMove, { passive: true, capture: true });
         addTouchListener("touchend", onTouchEnd, { passive: false, capture: true });
         addTouchListener("touchcancel", onTouchCancel, { passive: true, capture: true });
+        addTouchListener("scroll", onScrollForPull, { passive: true, capture: true });
     }
 
     // =====================================================================
