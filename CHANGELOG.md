@@ -7,6 +7,42 @@ dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 ---
 
+## [2.1.4] — 2026-12-12
+
+### Fixed
+
+- **Video patah-patah (fps rendah) di HP kelas bawah** walau scroll & UI mulus
+  (dilaporkan di Redmi 13C: Helio G85, Mali-G52 MC2, layar 720×1600). Penyebab
+  dan perbaikannya:
+  - **Video di luar layar tetap diputar.** Feed desktop TikTok menyiapkan
+    beberapa `<video>`; yang tetap berjalan di luar layar ikut memakai decoder
+    hardware yang jumlah instance-nya terbatas, sehingga video yang ditonton bisa
+    jatuh ke decoder software. Kini video yang sepenuhnya di luar viewport
+    di-pause setelah 700 ms (`IntersectionObserver`) dan diputar lagi saat
+    kembali terlihat — hanya video yang di-pause oleh aplikasi.
+  - **Resolusi stream melebihi layar.** Player desktop bebas memilih varian
+    1080p padahal layar hanya 720 px. `assets/tiktok-codec.js` kini membuang
+    varian `bitrateInfo` di atas resolusi layar fisik (minimal 720p) selama masih
+    ada varian yang lebih kecil, baik dari data awal halaman (`JSON.parse`)
+    maupun respons API (`Response.json`). Bila format data tidak dikenali, data
+    dibiarkan apa adanya.
+  - **Beban main thread dari skrip injeksi.** DOM pass `tiktok-mobile.js`
+    dibatasi paling sering tiap 300 ms (sebelumnya tiap frame selama ada mutasi
+    DOM), refresh UI `tiktok-ux.js` di-debounce 400 ms, dan pemeriksaan modal
+    onboarding hanya membaca teks dialog/modal, bukan seluruh body (yang berisi
+    ratusan KB JSON data TikTok).
+
+### Catatan
+
+- Video TikTok tidak berada di dalam `iframe`: player desktop TikTok memakai
+  elemen `<video>` langsung di halaman, dan aplikasi tidak membuat iframe.
+- Viewport tidak di-render selebar desktop: `useWideViewPort = false` dan
+  `loadWithOverviewMode = false` membuat halaman di-layout selebar layar HP.
+- Pemblokiran H.265 dari v2.1.3 tetap dipertahankan karena memperbaiki video
+  yang membeku.
+
+---
+
 ## [2.1.3] — 2026-12-12
 
 ### Fixed

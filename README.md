@@ -218,7 +218,7 @@ dan `MainActivity.kt` → pembentukan URL video).
 ```
 app/src/main/
 ├── assets/
-│   ├── tiktok-codec.js       # Document-start: paksa player TikTok memakai H.264
+│   ├── tiktok-codec.js       # Document-start: paksa H.264 & batasi resolusi stream
 │   ├── tiktok-mobile.css     # Restyle layout desktop → mobile
 │   └── tiktok-mobile.js      # Bottom nav, fullscreen video, deteksi halaman
 ├── java/com/example/
@@ -418,6 +418,10 @@ tiktok-pc-wrapper/
   Saat memverifikasi pemutaran, jangan hanya mengandalkan `currentTime` (ikut
   bertambah karena audio); hitung frame yang benar-benar tampil, misalnya
   dengan `requestVideoFrameCallback`.
+- Untuk HP kelas bawah (v2.1.4): varian stream di atas resolusi layar fisik
+  (minimal 720p) dibuang dari `bitrateInfo`, video yang sepenuhnya di luar layar
+  di-pause otomatis, dan skrip injeksi dibatasi frekuensinya. Video TikTok tidak
+  berada di dalam iframe.
 - Halaman login & captcha sengaja dibiarkan layout desktop agar verifikasi tidak rusak.
 - Beberapa video landscape akan tampil dengan ruang hitam atas-bawah; itu perilaku
   normal TikTok, bukan bug.
