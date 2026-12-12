@@ -488,8 +488,92 @@
         }
     }
 
+    // =========================================================================
+    // 3d. HEMAT DECODER: HANYA VIDEO YANG TERLIHAT YANG BOLEH JALAN
+    // =========================================================================
+    /**
+     * Feed desktop TikTok menyiapkan beberapa <video> sekaligus. Video yang
+     * tetap diputar di luar layar (mis. video sebelumnya yang belum di-pause,
+     * atau tetangga yang diputar muted) ikut memakai decoder hardware. Di SoC
+     * kelas bawah instance decoder hardware terbatas; video berikutnya bisa
+     * jatuh ke decoder software sehingga patah-patah.
+     *
+     * Video yang SEPENUHNYA di luar viewport (dan punya ukuran nyata, jadi
+     * bukan elemen tersembunyi untuk musik) di-pause setelah 700 ms. Bila video
+     * itu kembali terlihat >= 50%, diputar lagi — hanya yang di-pause oleh kita.
+     */
+    var OFFSCREEN_PAUSE_MS = 700;
+    var visibilityObserver = null;
+    var OBSERVED_FLAG = "__tiktokPcVisWatched";
+
+    function pauseIfStillOffscreen(video) {
+        if (video.__tiktokPcPauseTimer) return;
+        video.__tiktokPcPauseTimer = window.setTimeout(function () {
+            video.__tiktokPcPauseTimer = 0;
+            if (!video.__tiktokPcOffscreen || video.paused || video.ended) return;
+            if (!document.documentElement.contains(video)) return;
+            try {
+                video.__tiktokPcPausedByWrapper = true;
+                video.pause();
+            } catch (e) {
+                video.__tiktokPcPausedByWrapper = false;
+            }
+        }, OFFSCREEN_PAUSE_MS);
+    }
+
+    function onVisibilityEntries(entries) {
+        for (var i = 0; i < entries.length; i++) {
+            var entry = entries[i];
+            var video = entry.target;
+            var box = entry.boundingClientRect;
+            var hasSize = box && box.width > 1 && box.height > 1;
+            if (!entry.isIntersecting || entry.intersectionRatio === 0) {
+                // Elemen tanpa ukuran (display:none, audio musik) jangan disentuh.
+                video.__tiktokPcOffscreen = hasSize;
+                if (hasSize && !video.paused) pauseIfStillOffscreen(video);
+            } else {
+                video.__tiktokPcOffscreen = false;
+                if (video.__tiktokPcPausedByWrapper && entry.intersectionRatio >= 0.5) {
+                    video.__tiktokPcPausedByWrapper = false;
+                    if (video.paused) {
+                        try {
+                            var p = video.play();
+                            if (p && typeof p.catch === "function") p.catch(function () {});
+                        } catch (e) {
+                            // Abaikan (autoplay policy dsb.).
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    function watchVideoVisibility() {
+        if (typeof window.IntersectionObserver !== "function") return;
+        if (!visibilityObserver) {
+            visibilityObserver = new IntersectionObserver(onVisibilityEntries, {
+                threshold: [0, 0.5]
+            });
+            // Event media tidak bubbling; capture agar video yang mulai diputar
+            // di luar layar langsung dijadwalkan untuk di-pause.
+            document.addEventListener("play", function (ev) {
+                var t = ev.target;
+                if (t && t.__tiktokPcOffscreen) pauseIfStillOffscreen(t);
+            }, true);
+        }
+        var videos = document.getElementsByTagName("video");
+        for (var i = 0; i < videos.length; i++) {
+            if (!videos[i][OBSERVED_FLAG]) {
+                videos[i][OBSERVED_FLAG] = true;
+                visibilityObserver.observe(videos[i]);
+            }
+        }
+    }
+
     function runDomPass() {
         rafPending = false;
+        lastDomPassAt = Date.now();
+        watchVideoVisibility();
         applyRestyleClass();
         ensureRemoteSelectorStyles();
         ensureDownloadButton();
@@ -515,6 +599,26 @@
         if (rafPending) return;
         rafPending = true;
         window.requestAnimationFrame(runDomPass);
+    }
+
+    // Mutasi DOM TikTok terjadi terus selama video diputar. DOM pass dibatasi
+    // paling sering tiap DOM_PASS_MIN_INTERVAL ms agar main thread tetap lega
+    // (navigasi SPA tetap memakai scheduleDomPass langsung).
+    var DOM_PASS_MIN_INTERVAL = 300;
+    var lastDomPassAt = 0;
+    var throttleTimer = 0;
+
+    function scheduleDomPassThrottled() {
+        if (rafPending || throttleTimer) return;
+        var wait = DOM_PASS_MIN_INTERVAL - (Date.now() - lastDomPassAt);
+        if (wait <= 0) {
+            scheduleDomPass();
+            return;
+        }
+        throttleTimer = window.setTimeout(function () {
+            throttleTimer = 0;
+            scheduleDomPass();
+        }, wait);
     }
 
     window.__tiktokPcApplyNow = runDomPass;
@@ -543,7 +647,7 @@
         var target = document.body || document.documentElement;
         if (!target) return;
         var observer = new MutationObserver(function () {
-            scheduleDomPass();
+            scheduleDomPassThrottled();
         });
         observer.observe(target, { childList: true, subtree: true });
         runDomPass();

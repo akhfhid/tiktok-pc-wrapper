@@ -757,14 +757,23 @@
             if (window.sessionStorage && sessionStorage.getItem(ONBOARDING_ID)) return;
             if (!document.body) return;
 
-            // Cek murah dulu: satu kali baca teks body (tanpa layout). Fungsi ini
-            // jalan tiap 1,5 detik selama modal belum pernah muncul (mis. user
-            // sudah login), jadi jangan memindai ribuan node setiap kali.
-            var bodyText = document.body.textContent || "";
-            if (bodyText.indexOf("What would you like to watch on TikTok") === -1 &&
-                !/What would you like to watch on TikTok/i.test(bodyText)) {
-                return;
+            // Cek murah dulu. Fungsi ini jalan tiap 1,5 detik selama modal belum
+            // pernah muncul (mis. user sudah login). Membaca textContent seluruh
+            // body menyalin ratusan KB teks (termasuk JSON data TikTok) setiap
+            // kali dan membebani GC di HP kelas bawah. Modal onboarding selalu
+            // berupa dialog/modal, jadi cukup periksa kandidat itu saja.
+            var modalFound = false;
+            var modalQueries = ['[role="dialog"],[aria-modal="true"]', '[class*="Modal"],[class*="modal"]'];
+            for (var q = 0; q < modalQueries.length && !modalFound; q++) {
+                var modals = document.querySelectorAll(modalQueries[q]);
+                for (var m = 0; m < modals.length && m < 12; m++) {
+                    if (/What would you like to watch on TikTok/i.test(modals[m].textContent || "")) {
+                        modalFound = true;
+                        break;
+                    }
+                }
             }
+            if (!modalFound) return;
 
             // Cari elemen teks PALING KECIL yang mengandung headline.
             // Jangan ambil container besar (biasanya yang pertama cocok).
@@ -866,7 +875,9 @@
         if (!Ctor) return;
 
         observer = new Ctor(function () {
-            scheduleRefresh(180);
+            // 400 ms cukup responsif untuk tombol UI, tetapi tidak menjalankan
+            // refreshUi (yang memicu layout) berkali-kali per detik saat video diputar.
+            scheduleRefresh(400);
         });
         observer.observe(document.body, { childList: true, subtree: true });
     }

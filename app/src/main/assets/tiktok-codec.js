@@ -17,6 +17,10 @@
  * varian H.264 (avc1) yang didekode stabil di semua perangkat Android.
  * H.264, VP9, AV1, dan audio tidak disentuh.
  *
+ * Bagian 5 membatasi varian resolusi stream (bitrateInfo) agar tidak melebihi
+ * resolusi layar fisik (minimal 720p), supaya SoC kelas bawah tidak mendekode
+ * 1080p yang tidak terlihat bedanya di layar 720 px.
+ *
  * Skrip ini harus berjalan SEBELUM skrip TikTok (WebViewCompat
  * .addDocumentStartJavaScript); bila fitur itu tidak ada, Kotlin menyuntiknya
  * sedini mungkin sebagai fallback. Aman dijalankan berulang kali.
@@ -124,6 +128,137 @@
                 }
                 return origIsConfigSupported.apply(this, arguments);
             }, origIsConfigSupported);
+        }
+    } catch (e) {
+        // Abaikan.
+    }
+
+    // =====================================================================
+    // 5. BATASI RESOLUSI STREAM KE RESOLUSI LAYAR FISIK
+    // ---------------------------------------------------------------------
+    // Data item TikTok web menyimpan daftar varian stream di
+    // `video.bitrateInfo` (GearName mis. "normal_720_0", "adapt_lowest_1080_1",
+    // UrlKey mis. "..._h264_720p_..."). Player desktop bebas memilih 1080p
+    // walau layar HP hanya 720 px. Di SoC kelas bawah (mis. Helio G85 +
+    // Mali-G52 MC2) 1080p H.264 bitrate tinggi membuat video patah-patah.
+    // Varian di atas resolusi layar fisik dibuang SELAMA masih ada varian
+    // yang lebih kecil; bila bentuk data tidak dikenali, data dibiarkan apa adanya.
+    // =====================================================================
+    var MIN_CAP = 720;
+
+    function physicalShortSide() {
+        try {
+            var w = (window.screen && window.screen.width) || 0;
+            var h = (window.screen && window.screen.height) || 0;
+            var dpr = window.devicePixelRatio || 1;
+            var css = Math.min(w || h, h || w);
+            return css ? Math.round(css * dpr) : 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    var RES_CAP = Math.max(MIN_CAP, physicalShortSide());
+    window.__tiktokPcResolutionCap = RES_CAP;
+
+    function gearResolution(entry) {
+        if (!entry || typeof entry !== "object") return 0;
+        var addr = entry.PlayAddr || entry.playAddr;
+        if (addr && typeof addr === "object") {
+            var aw = Number(addr.Width || addr.width) || 0;
+            var ah = Number(addr.Height || addr.height) || 0;
+            if (aw && ah) return Math.min(aw, ah);
+            var key = String(addr.UrlKey || addr.urlKey || "");
+            var mk = /_(\d{3,4})p_/.exec(key);
+            if (mk) return Number(mk[1]);
+        }
+        var name = String(entry.GearName || entry.gearName || "");
+        var mg = /(?:^|_)(\d{3,4})(?:_|$)/.exec(name);
+        if (mg) return Number(mg[1]);
+        return 0;
+    }
+
+    function capBitrateList(list) {
+        var keep = [];
+        var knownKept = 0;
+        var dropped = 0;
+        for (var i = 0; i < list.length; i++) {
+            var res = gearResolution(list[i]);
+            if (res && res > RES_CAP) {
+                dropped++;
+                continue;
+            }
+            if (res) knownKept++;
+            keep.push(list[i]);
+        }
+        // Jangan pernah mengosongkan daftar atau menyisakan varian tak dikenal saja.
+        if (!dropped || !knownKept) return list;
+        return keep;
+    }
+
+    function capTree(root, maxNodes) {
+        var stack = [root];
+        var depth = [0];
+        var visited = 0;
+        while (stack.length) {
+            var node = stack.pop();
+            var d = depth.pop();
+            if (!node || typeof node !== "object" || d > 16) continue;
+            if (++visited > maxNodes) return;
+            if (Array.isArray(node)) {
+                for (var i = 0; i < node.length; i++) {
+                    if (node[i] && typeof node[i] === "object") {
+                        stack.push(node[i]);
+                        depth.push(d + 1);
+                    }
+                }
+                continue;
+            }
+            if (Array.isArray(node.bitrateInfo) && node.bitrateInfo.length > 1) {
+                node.bitrateInfo = capBitrateList(node.bitrateInfo);
+            }
+            for (var k in node) {
+                if (!Object.prototype.hasOwnProperty.call(node, k)) continue;
+                var child = node[k];
+                if (child && typeof child === "object") {
+                    stack.push(child);
+                    depth.push(d + 1);
+                }
+            }
+        }
+    }
+
+    // Data awal (rehydration) & respons XHR/axios di-parse lewat JSON.parse.
+    try {
+        var origParse = JSON.parse;
+        JSON.parse = disguise(function (text) {
+            var result = origParse.apply(this, arguments);
+            if (typeof text === "string" && text.length > 200 &&
+                text.indexOf("bitrateInfo") !== -1) {
+                try { capTree(result, 400000); } catch (e) { /* abaikan */ }
+            }
+            return result;
+        }, origParse);
+    } catch (e) {
+        // Abaikan.
+    }
+
+    // Respons fetch() API TikTok (feed / item detail).
+    try {
+        var RespProto = window.Response && window.Response.prototype;
+        if (RespProto && typeof RespProto.json === "function") {
+            var origJson = RespProto.json;
+            RespProto.json = disguise(function () {
+                var url = String(this.url || "");
+                var promise = origJson.apply(this, arguments);
+                if (url.indexOf("/api/") === -1 || !promise || typeof promise.then !== "function") {
+                    return promise;
+                }
+                return promise.then(function (data) {
+                    try { capTree(data, 400000); } catch (e) { /* abaikan */ }
+                    return data;
+                });
+            }, origJson);
         }
     } catch (e) {
         // Abaikan.
