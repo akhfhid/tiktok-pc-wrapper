@@ -7,6 +7,48 @@ dan project ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 ---
 
+## [2.1.3] — 2026-12-12
+
+### Fixed
+
+- **Video membeku setelah beberapa frame pertama, audio tetap jalan sampai habis.**
+  Perbaikan v2.0.0 (menghapus `transform: none`) hanya diverifikasi lewat
+  `currentTime`, padahal `currentTime` tetap bertambah karena dijalankan oleh
+  track audio. Akar masalah yang ditemukan dan diperbaiki:
+  - **Codec H.265/HEVC dari player desktop.** Data video web TikTok
+    (`bitrateInfo`) berisi varian H.264 dan H.265 (`bytevc1`/`hvc1`); dengan UA
+    Chrome Windows, player desktop dapat memilih H.265 bila browser melaporkan
+    dukungan. Android WebView melaporkan "didukung" karena ada decoder hardware,
+    tetapi di banyak HP decoder tersebut hanya mengeluarkan beberapa frame lalu
+    macet. `assets/tiktok-codec.js` kini dijalankan di awal dokumen
+    (`WebViewCompat.addDocumentStartJavaScript`) dan melaporkan H.265/H.266
+    sebagai tidak didukung pada `canPlayType`, `MediaSource.isTypeSupported`,
+    `mediaCapabilities.decodingInfo`, dan `VideoDecoder.isConfigSupported`,
+    sehingga TikTok memutar varian H.264.
+  - **`backdrop-filter` di atas `<video>`.** Tombol mute/search, indikator
+    pull-to-refresh, tombol download, dan tombol action rail memakai blur latar
+    yang memaksa readback frame video setiap frame. Blur dihapus dan diganti
+    latar semi-transparan; indikator pull-to-refresh disembunyikan penuh
+    (`visibility: hidden`) saat tidak dipakai.
+  - **Stylesheet remote ditulis ulang di setiap mutasi DOM** (± 20 kali/detik
+    saat video diputar), memicu hitung ulang style & layout seluruh halaman.
+    Kini hanya ditulis bila isinya berubah; style inline `<video>` juga hanya
+    diset bila nilainya berbeda.
+- Request stream video tidak lagi diproksikan lewat OkHttp; Chromium
+  menanganinya langsung.
+- Saat preferensi suara "unmute" tersimpan, hanya video yang sedang tampil di
+  layar yang dibunyikan. Sebelumnya semua `<video>` (termasuk video tetangga
+  yang disiapkan TikTok) ikut di-unmute sehingga audio bisa terdengar dari video
+  yang gambarnya tidak tampil.
+- Pemindaian modal onboarding tiap 1,5 detik kini memakai pengecekan teks murah
+  lebih dulu dan hanya memeriksa elemen daun.
+
+### Added
+
+- Dependensi `androidx.webkit:webkit` 1.12.1 untuk document-start script.
+
+---
+
 ## [2.1.2] — 2026-12-10
 
 ### Fixed

@@ -218,6 +218,7 @@ dan `MainActivity.kt` → pembentukan URL video).
 ```
 app/src/main/
 ├── assets/
+│   ├── tiktok-codec.js       # Document-start: paksa player TikTok memakai H.264
 │   ├── tiktok-mobile.css     # Restyle layout desktop → mobile
 │   └── tiktok-mobile.js      # Bottom nav, fullscreen video, deteksi halaman
 ├── java/com/example/
@@ -408,6 +409,15 @@ tiktok-pc-wrapper/
 - Jangan pernah memaksa `transform: none` pada parent `<video>` atau
   `position: fixed` pada `<video>` — ini mematikan compositing GPU dan membuat
   **audio jalan tetapi frame video membeku**.
+- Jangan menaruh `backdrop-filter` pada elemen yang menumpuk di atas `<video>`,
+  dan jangan menulis ulang `<style>` di setiap mutasi DOM. Keduanya ikut
+  menyebabkan gambar video membeku (diperbaiki di v2.1.3).
+- `assets/tiktok-codec.js` melaporkan H.265/HEVC sebagai tidak didukung agar
+  player desktop TikTok memilih H.264. Decoder HEVC hardware di banyak HP hanya
+  mengeluarkan beberapa frame pertama lalu macet, sementara audio tetap jalan.
+  Saat memverifikasi pemutaran, jangan hanya mengandalkan `currentTime` (ikut
+  bertambah karena audio); hitung frame yang benar-benar tampil, misalnya
+  dengan `requestVideoFrameCallback`.
 - Halaman login & captcha sengaja dibiarkan layout desktop agar verifikasi tidak rusak.
 - Beberapa video landscape akan tampil dengan ruang hitam atas-bawah; itu perilaku
   normal TikTok, bukan bug.
