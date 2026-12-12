@@ -91,6 +91,11 @@ class TikTokWebViewClient(
         val url = request.url.toString()
         if (isLikelyVideoStreamUrl(url, request.requestHeaders)) {
             onVideoStreamDetected(url)
+            // Stream media selalu ditangani langsung oleh Chromium. Request media
+            // tanpa header Range sebelumnya ikut diproksikan lewat OkHttp (sinkron,
+            // di luar pipeline media Chromium), sehingga segmen video bisa tertinggal
+            // dari audio. UA desktop sudah diset di WebSettings, jadi proxy tidak perlu.
+            return null
         }
 
         return DesktopModeHelper.interceptWithDesktopUserAgentIfNeeded(request)
@@ -99,6 +104,11 @@ class TikTokWebViewClient(
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
         onPageLoadingChanged(true)
+        // Fallback codec guard untuk WebView tanpa DOCUMENT_START_SCRIPT.
+        val startHost = url?.let { runCatching { Uri.parse(it).host?.lowercase() }.getOrNull() }.orEmpty()
+        if (view != null && isTikTokHost(startHost)) {
+            styleInjector.injectEarly(view)
+        }
         if (!url.isNullOrBlank()) {
             onUrlUpdated(url)
             val path = runCatching { Uri.parse(url).path?.lowercase().orEmpty() }.getOrDefault("")

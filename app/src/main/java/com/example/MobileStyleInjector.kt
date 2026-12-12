@@ -2,6 +2,8 @@ package com.example
 
 import android.content.Context
 import android.webkit.WebView
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 
 /**
@@ -12,6 +14,15 @@ import org.json.JSONObject
  * [RemoteSelectorConfig] agar perbaikan selektor bisa dilakukan tanpa rebuild APK.
  */
 class MobileStyleInjector(private val context: Context) {
+
+    /** true bila codec guard sudah terpasang sebagai document-start script. */
+    private var codecGuardAtDocumentStart = false
+
+    private val codecGuardJs: String by lazy {
+        runCatching {
+            context.assets.open("tiktok-codec.js").bufferedReader().use { it.readText() }
+        }.getOrDefault("")
+    }
 
     private val cssContent: String by lazy {
         runCatching {
@@ -43,12 +54,43 @@ class MobileStyleInjector(private val context: Context) {
         }.getOrDefault("")
     }
 
+    /**
+     * Memasang assets/tiktok-codec.js agar berjalan di awal setiap dokumen TikTok,
+     * SEBELUM player TikTok memeriksa dukungan codec. Skrip ini melaporkan
+     * H.265/HEVC (`hvc1`/`hev1`/`bytevc1`) dan H.266 sebagai tidak didukung,
+     * sehingga player desktop TikTok memilih varian H.264. Decoder HEVC hardware
+     * di banyak HP hanya mengeluarkan beberapa frame pertama untuk stream
+     * TikTok desktop lalu macet, sementara audio tetap berjalan.
+     *
+     * Wajib dipanggil sebelum `loadUrl()` pertama.
+     */
+    fun installDocumentStartScripts(webView: WebView) {
+        if (codecGuardJs.isEmpty()) return
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        codecGuardAtDocumentStart = runCatching {
+            WebViewCompat.addDocumentStartJavaScript(webView, codecGuardJs, TIKTOK_ORIGIN_RULES)
+        }.isSuccess
+    }
+
+    /**
+     * Fallback untuk WebView lama tanpa DOCUMENT_START_SCRIPT: suntik codec guard
+     * sedini mungkin (onPageStarted). Tidak sejamin document-start script, tetapi
+     * tetap berlaku untuk video yang dimuat setelahnya (feed, swipe, SPA).
+     */
+    fun injectEarly(webView: WebView) {
+        if (codecGuardAtDocumentStart || codecGuardJs.isEmpty()) return
+        webView.evaluateJavascript(codecGuardJs, null)
+    }
+
     fun injectInto(
         webView: WebView,
         restyleEnabled: Boolean,
         safeTopPx: Int,
         safeBottomPx: Int
     ) {
+        // 0. Fallback codec guard (no-op bila sudah terpasang di document start).
+        injectEarly(webView)
+
         // 1. Konfigurasi selektor harus tersedia SEBELUM skrip utama berjalan.
         injectRemoteSelectors(webView)
 
@@ -132,6 +174,14 @@ class MobileStyleInjector(private val context: Context) {
             "window.__tiktokPcFeatures && window.__tiktokPcFeatures.$function" +
                 " && window.__tiktokPcFeatures.$function($arg);",
             null
+        )
+    }
+
+    private companion object {
+        /** Origin TikTok tempat codec guard dijalankan (termasuk subdomain). */
+        val TIKTOK_ORIGIN_RULES = setOf(
+            "https://tiktok.com",
+            "https://*.tiktok.com"
         )
     }
 }

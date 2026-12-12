@@ -181,6 +181,8 @@ html.tiktok-pc-video-mode video {
  * JANGAN memakai `position: fixed` pada <video> maupun `transform: none` pada
  * parent-nya. TikTok memakai compositing GPU berbasis transform; mematikannya
  * membuat audio tetap jalan tetapi frame video membeku.
+ * JANGAN juga menaruh `backdrop-filter` / `filter` pada elemen yang menumpuk
+ * di atas <video> (tombol mute, action rail, tombol download, dsb.).
  * Ukuran fullscreen video diatur lewat JavaScript (ensureVideoFullscreen). */
 
 /* Wrapper player: paksa penuh agar video tidak terpotong parent */
@@ -259,8 +261,8 @@ html.tiktok-pc-mobile-mode [data-e2e="explore-category-list"] {
     padding-left: 12px !important;
     padding-right: 12px !important;
     padding-bottom: 8px !important;
-    background: rgba(15, 15, 20, 0.92) !important;
-    backdrop-filter: blur(12px) !important;
+    /* Latar padat tanpa backdrop-filter: grid di bawahnya bisa berisi <video>. */
+    background: rgba(15, 15, 20, 0.97) !important;
     width: 100vw !important;
     overflow-x: auto !important;
 }
@@ -350,10 +352,13 @@ html.tiktok-pc-mobile-mode [class*="DivFeedActionBar"] {
     margin: 0 !important;
 }
 
+/* Tanpa backdrop-filter: elemen ini menumpuk di atas <video>. Blur latar
+ * memaksa Chromium membaca balik frame video yang sedang diputar setiap frame
+ * (render surface + readback), sehingga video tidak bisa dipromosikan ke
+ * overlay hardware Android dan permukaan video ikut membeku. */
 html.tiktok-pc-mobile-mode [class*="DivActionItemContainer"] button,
 html.tiktok-pc-mobile-mode [class*="DivActionBarContainer"] button {
-    background-color: rgba(20, 20, 28, 0.55) !important;
-    backdrop-filter: blur(8px) !important;
+    background-color: rgba(20, 20, 28, 0.72) !important;
     color: #ffffff !important;
     border-radius: 999px !important;
 }
@@ -426,7 +431,7 @@ html.tiktok-pc-mobile-mode [role="dialog"] {
     font-weight: 700;
     letter-spacing: 0.2px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(254, 44, 85, 0.25);
-    backdrop-filter: blur(12px);
+    /* Tanpa backdrop-filter: tombol ini berada di atas <video>. */
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }

@@ -27,9 +27,9 @@
     box-sizing: border-box;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 50%;
-    background-color: rgba(20, 20, 28, 0.65);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    /* Tanpa backdrop-filter: tombol ini menumpuk di atas <video>; blur latar
+     * memaksa readback frame video dan membuat gambar video membeku. */
+    background-color: rgba(20, 20, 28, 0.78);
     color: #ffffff;
     pointer-events: auto;
     z-index: 2147483000;
@@ -155,27 +155,31 @@
     padding: 0;
     box-sizing: border-box;
     border-radius: 50%;
-    background-color: rgba(20, 20, 28, 0.65);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    background-color: rgba(20, 20, 28, 0.82);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    /* Saat diam: benar-benar tersembunyi (bukan sekadar opacity 0) agar tidak
+     * ada layer komposit permanen di atas video feed. */
+    visibility: hidden;
     opacity: 0;
     transform: translate(-50%, -18px);
     -webkit-transform: translate(-50%, -18px);
-    transition: opacity 0.18s ease, transform 0.18s ease;
-    -webkit-transition: opacity 0.18s ease, -webkit-transform 0.18s ease;
+    /* visibility ikut ditunda agar fade-out tetap terlihat sebelum disembunyikan. */
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+    -webkit-transition: opacity 0.18s ease, -webkit-transform 0.18s ease, visibility 0s linear 0.18s;
     pointer-events: none;
     z-index: 2147483000;
 }
 
 /* Saat jari masih menahan: ikuti gerakan tanpa transisi. */
 #tiktok-pc-ux-pull-indicator.tiktok-pc-ux-ptr-active {
+    visibility: visible;
     transition: none;
     -webkit-transition: none;
 }
 
 /* Sudah melewati ambang 120px: beri warna aksen TikTok. */
 #tiktok-pc-ux-pull-indicator.tiktok-pc-ux-ptr-ready {
+    visibility: visible;
     background-color: rgba(254, 44, 85, 0.85);
 }
 

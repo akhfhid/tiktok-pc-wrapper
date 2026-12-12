@@ -384,11 +384,28 @@
         }
     }
 
+    // Video yang sedang terlihat di tengah layar (yang ditonton user).
+    function isOnScreen(video) {
+        if (!video || !video.getBoundingClientRect) return false;
+        var rect = video.getBoundingClientRect();
+        if (rect.width < 60 || rect.height < 60) return false;
+        var cx = (window.innerWidth || 360) / 2;
+        var cy = (window.innerHeight || 640) / 2;
+        return rect.left <= cx && rect.right >= cx && rect.top <= cy && rect.bottom >= cy;
+    }
+
     function applyMuteToVideos() {
         var videos = document.querySelectorAll("video");
+        var main = muted ? null : getMainVideo();
         for (var i = 0; i < videos.length; i++) {
-            if (videos[i].muted !== muted) {
-                videos[i].muted = muted;
+            var v = videos[i];
+            // Mute boleh diterapkan ke semua video. Unmute HANYA ke video yang
+            // sedang ditonton: TikTok memuat/menyiapkan video tetangga dalam
+            // keadaan muted, dan membunyikannya membuat audio terdengar dari
+            // video yang gambarnya tidak tampil di layar.
+            var want = muted ? true : (v === main || isOnScreen(v) ? false : v.muted);
+            if (v.muted !== want) {
+                v.muted = want;
             }
         }
     }
@@ -417,7 +434,9 @@
         var target = ev.target;
         if (!target || !target.tagName) return;
         if (target.tagName.toLowerCase() !== "video") return;
-        if (mutePrefSaved && target.muted !== muted) {
+        if (!mutePrefSaved || target.muted === muted) return;
+        // Unmute hanya untuk video yang memang terlihat (lihat applyMuteToVideos).
+        if (muted || isOnScreen(target) || target === getMainVideo()) {
             target.muted = muted;
         }
     }
@@ -736,6 +755,16 @@
             // Modal TikTok untuk user baru (belum login) menghalangi interaksi.
             // Tutup hanya jika user belum pernah menutupnya di sesi ini.
             if (window.sessionStorage && sessionStorage.getItem(ONBOARDING_ID)) return;
+            if (!document.body) return;
+
+            // Cek murah dulu: satu kali baca teks body (tanpa layout). Fungsi ini
+            // jalan tiap 1,5 detik selama modal belum pernah muncul (mis. user
+            // sudah login), jadi jangan memindai ribuan node setiap kali.
+            var bodyText = document.body.textContent || "";
+            if (bodyText.indexOf("What would you like to watch on TikTok") === -1 &&
+                !/What would you like to watch on TikTok/i.test(bodyText)) {
+                return;
+            }
 
             // Cari elemen teks PALING KECIL yang mengandung headline.
             // Jangan ambil container besar (biasanya yang pertama cocok).
@@ -743,9 +772,10 @@
             var headline = null;
             var bestArea = 1e9;
             for (var i = 0; i < nodes.length; i++) {
+                // Hanya elemen daun: cek children dulu sebelum membaca textContent.
+                if (nodes[i].children.length > 0) continue;
                 var t = (nodes[i].textContent || "").trim();
                 if (!/What would you like to watch on TikTok/i.test(t)) continue;
-                if (nodes[i].children.length > 0) continue;
                 var r = nodes[i].getBoundingClientRect();
                 var area = r.width * r.height;
                 if (r.width > 0 && area < bestArea) {

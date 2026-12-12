@@ -47,6 +47,7 @@
     var safeTopPx = 28;
     var safeBottomPx = 24;
     var lastReportedHref = "";
+    var lastDetectedVideoUrl = "";
     var rafPending = false;
 
     // =========================================================================
@@ -139,17 +140,19 @@
         }
         if (!mainVideo) return;
 
-        // Video: isi layar, crop ala TikTok mobile
+        // Video: isi layar, crop ala TikTok mobile.
+        // setImportant hanya menulis bila nilainya berbeda, supaya DOM pass yang
+        // berulang tidak terus-menerus menginvalidasi style elemen <video>.
         var s = mainVideo.style;
-        s.setProperty("width", "100vw", "important");
-        s.setProperty("height", "100dvh", "important");
-        s.setProperty("max-width", "100vw", "important");
-        s.setProperty("max-height", "100dvh", "important");
-        s.setProperty("object-fit", "cover", "important");
-        s.setProperty("object-position", "center center", "important");
-        s.setProperty("margin", "0", "important");
-        s.setProperty("padding", "0", "important");
-        s.setProperty("border-radius", "0", "important");
+        setImportant(s, "width", "100vw");
+        setImportant(s, "height", "100dvh");
+        setImportant(s, "max-width", "100vw");
+        setImportant(s, "max-height", "100dvh");
+        setImportant(s, "object-fit", "cover");
+        setImportant(s, "object-position", "center center");
+        setImportant(s, "margin", "0px");
+        setImportant(s, "padding", "0px");
+        setImportant(s, "border-radius", "0px");
 
         // Rantai parent: cukup longgarkan batas aspect-ratio pada 2 level terdekat.
         // JANGAN memaksa height 100dvh berulang di banyak level — tinggi akan
@@ -159,13 +162,21 @@
         for (var depth = 0; depth < 2 && node; depth++) {
             if (node === document.body || node === document.documentElement) break;
             var st = node.style;
-            st.setProperty("max-height", "none", "important");
-            st.setProperty("max-width", "none", "important");
-            st.setProperty("aspect-ratio", "auto", "important");
-            st.setProperty("padding", "0", "important");
-            st.setProperty("margin", "0", "important");
+            setImportant(st, "max-height", "none");
+            setImportant(st, "max-width", "none");
+            setImportant(st, "aspect-ratio", "auto");
+            setImportant(st, "padding", "0px");
+            setImportant(st, "margin", "0px");
             node = node.parentElement;
         }
+    }
+
+    function setImportant(style, prop, value) {
+        if (style.getPropertyValue(prop) === value &&
+            style.getPropertyPriority(prop) === "important") {
+            return;
+        }
+        style.setProperty(prop, value, "important");
     }
 
     // =========================================================================
@@ -265,7 +276,14 @@
             el.type = "text/css";
             head.appendChild(el);
         }
-        el.textContent = css.join("\n");
+        // Tulis ulang HANYA bila isinya berubah. Fungsi ini dipanggil di setiap
+        // DOM pass (setiap mutasi DOM TikTok); mengganti isi <style> tanpa syarat
+        // memaksa Chromium menghitung ulang style & layout seluruh dokumen
+        // puluhan kali per detik selama video diputar.
+        var nextCss = css.join("\n");
+        if (el.textContent !== nextCss) {
+            el.textContent = nextCss;
+        }
     }
 
     // =========================================================================
@@ -482,9 +500,14 @@
         // Kirim URL video DOM jika terdeteksi agar Android siap mendownload kapan saja
         if (isVideoDetailPage()) {
             var detected = findBestVideoUrl();
-            if (detected && window.TikTokPCBridge && typeof window.TikTokPCBridge.onVideoUrlDetected === "function") {
+            if (detected && detected !== lastDetectedVideoUrl &&
+                window.TikTokPCBridge && typeof window.TikTokPCBridge.onVideoUrlDetected === "function") {
+                lastDetectedVideoUrl = detected;
                 window.TikTokPCBridge.onVideoUrlDetected(detected);
             }
+        } else {
+            // Android menghapus URL DOM saat keluar dari halaman video.
+            lastDetectedVideoUrl = "";
         }
     }
 

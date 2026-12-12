@@ -232,6 +232,8 @@ class MainActivity : ComponentActivity() {
         webView.setBackgroundColor(AndroidColor.parseColor("#0F0F14"))
         DesktopModeHelper.configureWebSettings(webView)
         CookiePersistence.enablePersistentCookies(webView)
+        // Harus sebelum loadUrl pertama: paksa player TikTok memilih H.264.
+        styleInjector.installDocumentStartScripts(webView)
 
         webView.addJavascriptInterface(TikTokJsBridge(), "TikTokPCBridge")
 
