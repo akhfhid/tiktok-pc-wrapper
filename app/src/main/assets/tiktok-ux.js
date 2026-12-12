@@ -29,6 +29,7 @@
     // =====================================================================
     var MUTE_BTN_ID = "tiktok-pc-ux-mute-btn";
     var SEARCH_BTN_ID = "tiktok-pc-ux-search-btn";
+    var SETTINGS_BTN_ID = "tiktok-pc-ux-settings-btn";
     var PULL_ID = "tiktok-pc-ux-pull-indicator";
     var HEART_CLASS = "tiktok-pc-ux-heart";
     var STORAGE_KEY = "tiktokPcMuted";
@@ -98,6 +99,16 @@
         '<svg viewBox="0 0 24 24" aria-hidden="true">' +
         '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#fff" stroke-width="2"/>' +
         '<path d="M15 15l5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
+        '</svg>';
+
+    // Ikon "tune" sederhana: tiga slider.
+    var SETTINGS_ICON =
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" fill="none" stroke="#fff" ' +
+        'stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="15" cy="7" r="2" fill="none" stroke="#fff" stroke-width="2"/>' +
+        '<circle cx="9" cy="12" r="2" fill="none" stroke="#fff" stroke-width="2"/>' +
+        '<circle cx="17" cy="17" r="2" fill="none" stroke="#fff" stroke-width="2"/>' +
         '</svg>';
 
     var HEART_ICON =
@@ -653,6 +664,41 @@
         showElement(btn, show);
     }
 
+    // Tombol pengaturan (kualitas video). Hanya tampil bila bridge Android ada.
+    function ensureSettingsButton(show) {
+        if (!document.body) return;
+        var hasBridge = window.TikTokPCBridge &&
+            typeof window.TikTokPCBridge.onSettingsRequested === "function";
+        var btn = document.getElementById(SETTINGS_BTN_ID);
+
+        if (!btn) {
+            if (!hasBridge) return;
+            btn = document.createElement("button");
+            btn.id = SETTINGS_BTN_ID;
+            btn.type = "button";
+            btn.setAttribute("aria-label", "Kualitas video");
+            btn.style.position = "fixed";
+            btn.style.pointerEvents = "auto";
+            btn.innerHTML = SETTINGS_ICON;
+
+            btn.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                try {
+                    window.TikTokPCBridge.onSettingsRequested();
+                } catch (e) {
+                    // Abaikan.
+                }
+            }, false);
+            btn.addEventListener("touchstart", stopEvent, false);
+            btn.addEventListener("touchend", stopEvent, false);
+
+            document.body.appendChild(btn);
+        }
+
+        showElement(btn, show && hasBridge);
+    }
+
     function ensurePullIndicator(show) {
         if (!document.body) return null;
         var ind = document.getElementById(PULL_ID);
@@ -852,6 +898,7 @@
         // Mute berguna di halaman video maupun feed (feed desktop juga memutar video).
         ensureMuteButton(onVideo || onFeed);
         ensureSearchButton(onFeed);
+        ensureSettingsButton(onVideo || onFeed);
         ensurePullIndicator(onFeed);
         updateMuteButton();
         // Jangan cabut listener di tengah gesture tarik.

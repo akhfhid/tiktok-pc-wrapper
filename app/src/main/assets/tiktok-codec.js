@@ -158,7 +158,18 @@
         }
     }
 
-    var RES_CAP = Math.max(MIN_CAP, physicalShortSide());
+    // Pengaturan "Kualitas video" dari aplikasi (VideoQualityPrefs):
+    //   > 0 : batas tetap (mis. 540 untuk "Hemat"), 0 : tanpa batas,
+    //   lainnya / tidak ada : otomatis sesuai layar fisik (minimal 720p).
+    var configuredCap = window.__tiktokPcQualityCap;
+    var RES_CAP;
+    if (typeof configuredCap === "number" && configuredCap > 0) {
+        RES_CAP = configuredCap;
+    } else if (configuredCap === 0) {
+        RES_CAP = 0;
+    } else {
+        RES_CAP = Math.max(MIN_CAP, physicalShortSide());
+    }
     window.__tiktokPcResolutionCap = RES_CAP;
 
     function gearResolution(entry) {
@@ -182,8 +193,10 @@
         var keep = [];
         var knownKept = 0;
         var dropped = 0;
+        var smallest = 0;
         for (var i = 0; i < list.length; i++) {
             var res = gearResolution(list[i]);
+            if (res && (!smallest || res < smallest)) smallest = res;
             if (res && res > RES_CAP) {
                 dropped++;
                 continue;
@@ -191,9 +204,17 @@
             if (res) knownKept++;
             keep.push(list[i]);
         }
-        // Jangan pernah mengosongkan daftar atau menyisakan varian tak dikenal saja.
-        if (!dropped || !knownKept) return list;
-        return keep;
+        if (!dropped) return list;
+        if (!knownKept) {
+            // Semua varian yang dikenal di atas batas (mis. batas 540 tetapi hanya
+            // ada 720/1080): pakai varian terkecil yang tersedia, jangan kosongkan.
+            keep = [];
+            for (var j = 0; j < list.length; j++) {
+                var r = gearResolution(list[j]);
+                if (!r || r === smallest) keep.push(list[j]);
+            }
+        }
+        return keep.length ? keep : list;
     }
 
     function capTree(root, maxNodes) {
@@ -229,7 +250,8 @@
     }
 
     // Data awal (rehydration) & respons XHR/axios di-parse lewat JSON.parse.
-    try {
+    // Kualitas "Tinggi" (batas 0): jangan pasang hook sama sekali.
+    if (RES_CAP > 0) try {
         var origParse = JSON.parse;
         JSON.parse = disguise(function (text) {
             var result = origParse.apply(this, arguments);
@@ -244,7 +266,7 @@
     }
 
     // Respons fetch() API TikTok (feed / item detail).
-    try {
+    if (RES_CAP > 0) try {
         var RespProto = window.Response && window.Response.prototype;
         if (RespProto && typeof RespProto.json === "function") {
             var origJson = RespProto.json;

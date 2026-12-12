@@ -25,4 +25,13 @@
     <string name="cd_restyle_toggle">Toggle tampilan mobile restyle</string>
     <string name="cd_reload_fyp">Muat ulang halaman Explore FYP</string>
     <string name="cd_download_video">Unduh video</string>
+    <string name="action_apply">Terapkan</string>
+    <string name="quality_dialog_title">Kualitas video</string>
+    <string name="quality_auto">Otomatis (disarankan)</string>
+    <string name="quality_auto_desc">Sesuai resolusi layar HP (minimal 720p).</string>
+    <string name="quality_auto_desc_low_ram">HP ini ber-RAM kecil: maksimal 540p agar video tetap mulus.</string>
+    <string name="quality_saver">Hemat data (540p)</string>
+    <string name="quality_saver_desc">Paling ringan dan hemat kuota; gambar sedikit kurang tajam.</string>
+    <string name="quality_high">Tinggi</string>
+    <string name="quality_high_desc">Tanpa batas resolusi. Bisa patah-patah di HP kelas bawah.</string>
 </resources>

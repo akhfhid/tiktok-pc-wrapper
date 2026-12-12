@@ -43,6 +43,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,6 +61,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,6 +80,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -111,6 +115,9 @@ class MainActivity : ComponentActivity() {
     private var pendingExternalUrl by mutableStateOf<String?>(null)
     private var showNativeBlockedDialog by mutableStateOf(false)
     private var showSearchDialog by mutableStateOf(false)
+    private var showQualityDialog by mutableStateOf(false)
+    private var videoQuality by mutableStateOf(VideoQuality.AUTO)
+    private var lowMemoryDevice by mutableStateOf(false)
 
     // Safe area CSS pixels untuk JS/CSS injection
     private var safeTopCssPx: Int = 28
@@ -205,6 +212,13 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onDismissSearch = { showSearchDialog = false },
+                    qualityDialogSelection = if (showQualityDialog) videoQuality else null,
+                    lowMemoryDevice = lowMemoryDevice,
+                    onQualitySelected = { quality ->
+                        showQualityDialog = false
+                        applyVideoQuality(quality)
+                    },
+                    onDismissQuality = { showQualityDialog = false },
                     onConfirmExternalUrl = { url ->
                         pendingExternalUrl = null
                         openInExternalBrowser(url)
@@ -233,8 +247,11 @@ class MainActivity : ComponentActivity() {
         webView.setBackgroundColor(AndroidColor.parseColor("#0F0F14"))
         DesktopModeHelper.configureWebSettings(webView)
         CookiePersistence.enablePersistentCookies(webView)
-        // Harus sebelum loadUrl pertama: paksa player TikTok memilih H.264.
-        styleInjector.installDocumentStartScripts(webView)
+        // Harus sebelum loadUrl pertama: paksa player TikTok memilih H.264 dan
+        // batasi resolusi stream sesuai pengaturan "Kualitas video".
+        lowMemoryDevice = VideoQualityPrefs.isLowMemoryDevice(this)
+        videoQuality = VideoQualityPrefs.get(this)
+        styleInjector.installDocumentStartScripts(webView, VideoQualityPrefs.resolveCap(this))
 
         webView.addJavascriptInterface(TikTokJsBridge(), "TikTokPCBridge")
 
@@ -474,6 +491,15 @@ class MainActivity : ComponentActivity() {
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    /** Simpan pilihan kualitas video lalu muat ulang halaman agar langsung berlaku. */
+    private fun applyVideoQuality(quality: VideoQuality) {
+        if (quality == videoQuality) return
+        videoQuality = quality
+        VideoQualityPrefs.set(this, quality)
+        styleInjector.setQualityCap(webView, VideoQualityPrefs.resolveCap(this))
+        webView.reload()
+    }
+
     /**
      * Memori menipis: pause video di luar layar sekarang juga, dan saat kritis
      * buang cache memori WebView (cache disk tidak disentuh).
@@ -565,6 +591,12 @@ class MainActivity : ComponentActivity() {
         fun onSearchRequested() {
             runOnUiThread { showSearchDialog = true }
         }
+
+        /** Dipanggil dari tombol pengaturan di halaman (tiktok-ux.js). */
+        @JavascriptInterface
+        fun onSettingsRequested() {
+            runOnUiThread { showQualityDialog = true }
+        }
     }
 }
 
@@ -582,6 +614,10 @@ private fun TikTokOverlayUi(
     onRetry: () -> Unit,
     onSearchSubmit: (String) -> Unit,
     onDismissSearch: () -> Unit,
+    qualityDialogSelection: VideoQuality?,
+    lowMemoryDevice: Boolean,
+    onQualitySelected: (VideoQuality) -> Unit,
+    onDismissQuality: () -> Unit,
     onConfirmExternalUrl: (String) -> Unit,
     onDismissExternalUrl: () -> Unit,
     onDismissNativeBlocked: () -> Unit
@@ -729,7 +765,100 @@ private fun TikTokOverlayUi(
                 }
             )
         }
+
+        // Dialog pengaturan kualitas video (dibuka dari tombol di halaman).
+        if (qualityDialogSelection != null) {
+            VideoQualityDialog(
+                current = qualityDialogSelection,
+                lowMemoryDevice = lowMemoryDevice,
+                onSelected = onQualitySelected,
+                onDismiss = onDismissQuality
+            )
+        }
     }
+}
+
+@Composable
+private fun VideoQualityDialog(
+    current: VideoQuality,
+    lowMemoryDevice: Boolean,
+    onSelected: (VideoQuality) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selected by androidx.compose.runtime.remember(current) {
+        androidx.compose.runtime.mutableStateOf(current)
+    }
+    val autoDesc = stringResource(
+        if (lowMemoryDevice) R.string.quality_auto_desc_low_ram else R.string.quality_auto_desc
+    )
+    val options = listOf(
+        Triple(VideoQuality.AUTO, stringResource(R.string.quality_auto), autoDesc),
+        Triple(
+            VideoQuality.SAVER,
+            stringResource(R.string.quality_saver),
+            stringResource(R.string.quality_saver_desc)
+        ),
+        Triple(
+            VideoQuality.HIGH,
+            stringResource(R.string.quality_high),
+            stringResource(R.string.quality_high_desc)
+        )
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = TikTokSurface,
+        title = {
+            Text(
+                text = stringResource(R.string.quality_dialog_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(modifier = Modifier.selectableGroup()) {
+                options.forEach { (quality, label, desc) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = selected == quality,
+                                onClick = { selected = quality },
+                                role = Role.RadioButton
+                            )
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = selected == quality, onClick = null)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(text = label, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = desc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSelected(selected) },
+                colors = ButtonDefaults.buttonColors(containerColor = TikTokCyan)
+            ) {
+                Text(
+                    text = stringResource(R.string.action_apply),
+                    color = Color(0xFF061316),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable

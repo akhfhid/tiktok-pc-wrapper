@@ -15,7 +15,8 @@
  * 1. TOMBOL BUNDAR MENGAMBANG
  * ------------------------------------------------------------------------- */
 #tiktok-pc-ux-mute-btn,
-#tiktok-pc-ux-search-btn {
+#tiktok-pc-ux-search-btn,
+#tiktok-pc-ux-settings-btn {
     position: fixed;
     display: flex;
     align-items: center;
@@ -43,7 +44,8 @@
 }
 
 #tiktok-pc-ux-mute-btn:active,
-#tiktok-pc-ux-search-btn:active {
+#tiktok-pc-ux-search-btn:active,
+#tiktok-pc-ux-settings-btn:active {
     transform: scale(0.92);
     -webkit-transform: scale(0.92);
     background-color: rgba(20, 20, 28, 0.82);
@@ -55,6 +57,12 @@
     right: 14px;
 }
 
+/* Pengaturan kualitas video: kanan atas, tepat di bawah tombol mute. */
+#tiktok-pc-ux-settings-btn {
+    top: calc(var(--safe-top, 28px) + 60px);
+    right: 14px;
+}
+
 /* Search: kiri atas, sedikit di bawah header feed agar tidak menutupi logo. */
 #tiktok-pc-ux-search-btn {
     top: calc(var(--safe-top, 28px) + 66px);
@@ -62,7 +70,8 @@
 }
 
 #tiktok-pc-ux-mute-btn svg,
-#tiktok-pc-ux-search-btn svg {
+#tiktok-pc-ux-search-btn svg,
+#tiktok-pc-ux-settings-btn svg {
     display: block;
     width: 20px;
     height: 20px;

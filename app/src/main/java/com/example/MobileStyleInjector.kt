@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Context
 import android.webkit.WebView
+import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
@@ -17,6 +18,16 @@ class MobileStyleInjector(private val context: Context) {
 
     /** true bila codec guard sudah terpasang sebagai document-start script. */
     private var codecGuardAtDocumentStart = false
+
+    /** Handle document-start script agar bisa diganti saat kualitas video diubah. */
+    private var codecGuardHandler: ScriptHandler? = null
+
+    /** Nilai `window.__tiktokPcQualityCap` (lihat [VideoQualityPrefs]). */
+    private var qualityCap: Int = VideoQualityPrefs.SCREEN_CAP
+
+    /** Codec guard + konfigurasi batas resolusi, siap disuntikkan. */
+    private fun codecGuardScript(): String =
+        "window.__tiktokPcQualityCap=$qualityCap;\n$codecGuardJs"
 
     private val codecGuardJs: String by lazy {
         runCatching {
@@ -64,12 +75,25 @@ class MobileStyleInjector(private val context: Context) {
      *
      * Wajib dipanggil sebelum `loadUrl()` pertama.
      */
-    fun installDocumentStartScripts(webView: WebView) {
+    fun installDocumentStartScripts(webView: WebView, cap: Int = qualityCap) {
+        qualityCap = cap
         if (codecGuardJs.isEmpty()) return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        codecGuardAtDocumentStart = runCatching {
-            WebViewCompat.addDocumentStartJavaScript(webView, codecGuardJs, TIKTOK_ORIGIN_RULES)
-        }.isSuccess
+        runCatching { codecGuardHandler?.remove() }
+        codecGuardHandler = null
+        codecGuardHandler = runCatching {
+            WebViewCompat.addDocumentStartJavaScript(webView, codecGuardScript(), TIKTOK_ORIGIN_RULES)
+        }.getOrNull()
+        codecGuardAtDocumentStart = codecGuardHandler != null
+    }
+
+    /**
+     * Ganti batas resolusi video. Berlaku untuk dokumen berikutnya, jadi
+     * pemanggil sebaiknya me-reload halaman setelahnya.
+     */
+    fun setQualityCap(webView: WebView, cap: Int) {
+        if (cap == qualityCap && codecGuardHandler != null) return
+        installDocumentStartScripts(webView, cap)
     }
 
     /**
@@ -79,7 +103,7 @@ class MobileStyleInjector(private val context: Context) {
      */
     fun injectEarly(webView: WebView) {
         if (codecGuardAtDocumentStart || codecGuardJs.isEmpty()) return
-        webView.evaluateJavascript(codecGuardJs, null)
+        webView.evaluateJavascript(codecGuardScript(), null)
     }
 
     fun injectInto(
